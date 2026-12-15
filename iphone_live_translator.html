@@ -1,0 +1,3420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="한중 실시간 번역기" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0a0f18" />
+<meta name="description" content="한국어와 중국어(표준어·방언)를 실시간으로 주고받는 중국 출장·여행용 음성 통역기." />
+<title>iphone_live_translator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0f18'/%3E%3Cpath d='M28 34h44M28 50h30M28 66h38' stroke='%2334d399' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0f18;
+    --surface: #121a26;
+    --surface-2: #0d1420;
+    --line: #22303f;
+    --text: #eef2f7;
+    --muted: #8b9aab;
+    --live: #34d399;
+    --live-dim: #0d3b2e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 16px;
+    --fs: 17px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { height: 100%; width: 100%; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+    touch-action: manipulation;
+    background: radial-gradient(120% 80% at 50% -10%, #16222f 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  main {
+    max-width: min(620px, 100vw); margin: 0 auto; width: 100%; min-width: 0;
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  header { display: flex; align-items: center; gap: 6px; padding: 2px 2px 0; min-width: 0; }
+  .brand { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; cursor: pointer; overflow: hidden; }
+  h1 { font-size: 15.5px; margin: 0; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pair { font-size: 11px; color: var(--muted); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 650; padding: 0 9px; border-radius: 999px; height: 30px;
+    background: #1a2432; color: #b9c6d4; border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0;
+  }
+  .pill[hidden] { display: none; }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+  .pill.live { background: var(--live-dim); color: #6ee7b7; border-color: #145c46; }
+  .pill.live .dot { background: var(--live); box-shadow: 0 0 0 3px rgba(52,211,153,0.16); animation: pulse 1.8s infinite; }
+  .pill.warn { background: #3a2a09; color: #fcd34d; border-color: #6b4a0c; }
+  .pill.warn .dot { background: var(--warn); }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); flex-shrink: 0;
+    background: #17202d; color: #cbd5e1; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; font-size: 20px; line-height: 1;
+  }
+  .icon-btn:active { background: #1e2938; }
+
+  .screen {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #101825 0%, #0c131e 100%);
+    border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+  }
+  .log {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 6px;
+    display: flex; flex-direction: column; gap: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .empty {
+    margin: auto; text-align: center; padding: 20px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .empty .t { font-size: 15px; font-weight: 650; color: #dbe4ee; }
+  .empty .s { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+  .turn { display: flex; flex-direction: column; gap: 6px; max-width: 92%; }
+  .turn.me { align-self: flex-end; align-items: flex-end; }
+  .turn.them { align-self: flex-start; align-items: flex-start; }
+  .who {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bubble {
+    border-radius: 14px; padding: 9px 12px; font-size: var(--fs); line-height: 1.5;
+    border: 1px solid var(--line); background: #151f2c; max-width: 100%; overflow-wrap: anywhere;
+  }
+  .turn.me .bubble { background: #13314a; border-color: #1d4a6b; }
+  .bubble.src { color: #cfdae6; }
+  .bubble.dst { font-weight: 600; }
+  .bubble.dst.pending { color: #94a3b8; font-weight: 500; font-style: normal; }
+  .bubble.dst.pending::after { content: "▍"; opacity: .5; margin-left: 1px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0 } }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: #1e2b3a; color: #9fb0c2; }
+
+  .meter {
+    height: 3px; background: #16202d; border-radius: 999px; overflow: hidden; margin: 0 14px 8px;
+  }
+  .meter > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #22d3ee); transition: width .08s linear; }
+
+  .controls { display: flex; flex-direction: column; gap: 8px; }
+  .primary {
+    width: 100%; min-height: 62px; border: none; border-radius: 18px;
+    background: linear-gradient(180deg, #10b981, #059669); color: #04140f;
+    font-size: 18px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 6px 22px rgba(16,185,129,0.22);
+    transition: transform .12s ease, filter .12s ease;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  #toggleIcon { font-size: 22px; line-height: 1; }
+  .primary:active { transform: scale(0.985); filter: brightness(0.95); }
+  .primary.stop { background: linear-gradient(180deg, #ef4444, #dc2626); color: #fff; box-shadow: 0 6px 22px rgba(239,68,68,0.2); }
+  .primary:disabled { filter: grayscale(0.6) brightness(0.7); box-shadow: none; cursor: default; }
+  .subbar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .subbar.three { grid-template-columns: repeat(3, 1fr); }
+  .subbar button {
+    min-height: 46px; border-radius: 13px; border: 1px solid var(--line); background: #141d2a;
+    color: #c3cfdb; font-size: 13px; font-weight: 650; cursor: pointer; touch-action: manipulation;
+    display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; white-space: nowrap;
+  }
+  .subbar button .ico { font-size: 17px; line-height: 1; }
+  .subbar button:active { background: #1b2635; }
+  .subbar button:disabled { opacity: .45; cursor: default; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 1px 1px 3px; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px;
+    border-radius: 999px; border: 1px dashed #2d3d4e;
+    background: #121b27; color: #b9c7d5; font-size: 13px; white-space: nowrap; cursor: pointer; touch-action: manipulation; scroll-snap-align: start;
+  }
+  .chip:active { background: #1a2736; }
+  .chip:disabled { opacity: .45; cursor: default; }
+
+  .photo-pick { display: flex; flex-direction: column; gap: 8px; }
+  .pick-btn {
+    width: 100%; min-height: 62px; border-radius: 14px; border: 1px dashed #36506b; background: #121d2b;
+    color: #e2ecf7; font-size: 15.5px; font-weight: 750; cursor: pointer; touch-action: manipulation; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .pick-btn:active { background: #1a2736; }
+  .photo-preview {
+    position: relative; display: flex; justify-content: center; padding: 8px;
+    background: #0a121c; border: 1px solid var(--line); border-radius: 14px;
+  }
+  .photo-preview img { max-width: 100%; max-height: 36dvh; border-radius: 10px; display: block; }
+  .photo-preview #btnPhotoRetake {
+    position: absolute; right: 10px; bottom: 10px; flex: 0 0 auto; min-height: 34px;
+    padding: 0 12px; font-size: 12px; background: rgba(27,38,53,0.9);
+  }
+  .photo-flow { display: flex; flex-direction: column; gap: 10px; }
+
+  .turn.photo { max-width: 100%; width: 100%; align-self: stretch; }
+  .photo-card {
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #101a26;
+    max-width: 100%;
+  }
+  .photo-card .thumb { display: block; width: 100%; max-height: 130px; object-fit: contain; background: #0a121c; }
+  .pc-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .pc-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: #7d8b9b; }
+  .pc-orig { font-size: calc(var(--fs) - 2px); color: #cfdae6; line-height: 1.5; white-space: pre-wrap; }
+  .pc-trans { font-size: var(--fs); font-weight: 650; line-height: 1.5; white-space: pre-wrap; color: #f2f7fd; }
+  .pc-note {
+    font-size: 12.5px; line-height: 1.6; color: #a9b8c8; white-space: pre-wrap;
+    border-top: 1px dashed #22303f; padding-top: 7px; margin-top: 2px;
+  }
+  .pc-warn { font-size: 12px; color: #fcd34d; line-height: 1.5; }
+  .pc-actions { display: flex; gap: 6px; margin-top: 2px; }
+  .pc-actions button {
+    min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line);
+    background: #16202d; color: #b9c6d4; font-size: 12.5px; font-weight: 650; cursor: pointer; touch-action: manipulation; font-family: inherit;
+  }
+  .pc-actions button:active { background: #1e2938; }
+  .photo-card.loading .pc-body { color: var(--muted); }
+
+  .sheet {
+    position: fixed; inset: 0; z-index: 40; display: none;
+    background: rgba(4,8,14,0.62); backdrop-filter: blur(6px);
+    align-items: flex-end; justify-content: center;
+  }
+  .sheet.open { display: flex; }
+  .sheet-panel {
+    width: 100%; max-width: 620px; max-height: 88dvh; overflow-y: auto;
+    background: #101822; border-top-left-radius: 22px; border-top-right-radius: 22px;
+    border: 1px solid var(--line); border-bottom: none;
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 14px;
+    animation: rise .2s ease-out;
+  }
+  @keyframes rise { from { transform: translateY(14px); opacity: .6 } to { transform: none; opacity: 1 } }
+  .sheet-head { display: flex; align-items: center; gap: 8px; }
+  .sheet-head h2 { font-size: 15px; margin: 0; font-weight: 750; }
+  .sheet-head .icon-btn { margin-left: auto; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .hint { font-size: 11.5px; color: #7d8b9b; line-height: 1.55; }
+  .hint b { color: #a9b8c8; }
+  input[type="text"], input[type="password"], select, textarea {
+    width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: #0a121c; color: var(--text); font-size: 16px;
+    font-family: inherit;
+  }
+  input[hidden] { display: none; }
+  textarea { min-height: 78px; resize: vertical; font-size: 15px; }
+  select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #7f8fa1 50%), linear-gradient(135deg, #7f8fa1 50%, transparent 50%); background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px; background-size: 5px 5px; background-repeat: no-repeat; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .seg { display: flex; background: #0a121c; border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button {
+    flex: 1; min-height: 40px; border: none; border-radius: 9px; background: transparent;
+    color: #93a3b4; font-size: 12.5px; font-weight: 650; cursor: pointer; touch-action: manipulation; font-family: inherit;
+  }
+  .seg button.on { background: #1d2b3b; color: #e6eef7; }
+  .seg button:disabled { cursor: default; }
+  .switch { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #0d1520; cursor: pointer; }
+  .switch input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #10b981; flex: 0 0 auto; }
+  .switch .st { display: flex; flex-direction: column; gap: 3px; }
+  .switch .st b { font-size: 12.5px; color: #d5dfe9; font-weight: 650; }
+  .pay-btn-ali {
+    background: linear-gradient(180deg, #1677ff, #0958d9) !important;
+    border-color: #1677ff !important; color: #fff !important;
+  }
+  .pay-btn-wx {
+    background: linear-gradient(180deg, #07c160, #06ad56) !important;
+    border-color: #07c160 !important; color: #fff !important;
+  }
+  .sheet-actions {
+    display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 2; margin-top: auto;
+    padding-top: 10px;
+    background: linear-gradient(to top, #101822 72%, rgba(16,24,34,0));
+  }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary-solid:disabled { background: #1d3768; border-color: #1d3768; color: #9db2d2; opacity: 1; }
+  .btn {
+    flex: 1; min-height: 46px; border-radius: 13px; border: 1px solid var(--line);
+    background: #172130; color: #d5dfe9; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; font-family: inherit;
+  }
+  .btn.primary-solid { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .banner {
+    display: none; gap: 8px; padding: 10px 12px; border-radius: 12px;
+    background: #2a1a1a; border: 1px solid #5b2a2a; color: #fca5a5; font-size: 12.5px; line-height: 1.5;
+  }
+  .banner.ok {
+    background: #10251a; border-color: #1f5a3a; color: #86efac;
+  }
+  .banner.show { display: flex; }
+  .banner b { color: #fecaca; }
+  .turn-actions { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+  .turn-actions button {
+    min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: #141e2b; color: #9fb0c2; font-size: 12px; font-weight: 600; cursor: pointer; touch-action: manipulation; font-family: inherit;
+  }
+  .turn-actions button:active { background: #1e2b3c; }
+  .show-modal {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    background: #060b12; padding: max(18px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+    flex-direction: column; justify-content: space-between;
+  }
+  .show-modal.open { display: flex; }
+  .show-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12.5px; }
+  .show-center { margin: auto 0; text-align: center; display: flex; flex-direction: column; gap: 16px; padding: 10px 4px; }
+  .show-main { font-size: 32px; font-weight: 800; line-height: 1.42; color: #f8fafc; word-break: keep-all; }
+  .show-sub { font-size: 15px; color: #94a3b8; line-height: 1.5; }
+    .primary-row { display: flex; gap: 8px; align-items: stretch; }
+  .primary-row .primary { flex: 1; }
+  .ai-launch {
+    flex: 0 0 auto; min-width: 106px; min-height: 62px; padding: 0 14px; border: 1px solid #3b4f8c; border-radius: 18px;
+    background: linear-gradient(180deg, #3b82f6, #2563eb); color: #fff;
+    font-size: 15px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 6px 20px rgba(37,99,235,0.25);
+    display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; font-family: inherit;
+  }
+  .ai-launch:active { transform: scale(0.98); filter: brightness(0.95); }
+  .ai-chat {
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: 180px; max-height: 44dvh; overflow-y: auto;
+    padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: #0a121c;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ai-msg { display: flex; flex-direction: column; gap: 5px; max-width: 94%; }
+  .ai-msg.user { align-self: flex-end; align-items: flex-end; }
+  .ai-msg.bot { align-self: flex-start; align-items: flex-start; }
+  .ai-bubble {
+    border-radius: 13px; padding: 9px 12px; font-size: 14.5px; line-height: 1.58;
+    white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); background: #141f2d; color: #eef2f7;
+  }
+  .ai-msg.user .ai-bubble { background: #163252; border-color: #244f7d; }
+  .ai-msg.bot .ai-bubble.loading { color: #94a3b8; }
+  .rate-box {
+    border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; background: #0d1520;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .rate-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+  .rate-inp-wrap { position: relative; display: flex; align-items: center; }
+  .rate-inp-wrap input { padding-right: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rate-unit { position: absolute; right: 11px; font-size: 13px; color: var(--muted); font-weight: 700; pointer-events: none; }
+  .rate-fee-warn {
+    font-size: 11.5px; color: #fcd34d; background: #3a2a09; border: 1px solid #6b4a0c;
+    border-radius: 8px; padding: 6px 9px; line-height: 1.45;
+  }
+  .hotel-card {
+    border: 1px solid #1f4438; border-radius: 14px; padding: 11px 12px; background: #0c1d18;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .tips-acc {
+    border: 1px solid var(--line); border-radius: 13px; background: #0d1520; overflow: hidden;
+  }
+  .tips-acc summary {
+    padding: 11px 12px; font-size: 13px; font-weight: 700; color: #dbeafe; cursor: pointer;
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  .tips-acc summary::-webkit-details-marker { display: none; }
+  .tips-acc summary::after { content: "▾"; color: #8b9aab; font-size: 14px; }
+  .tips-acc[open] summary::after { content: "▴"; }
+  .tips-body {
+    padding: 0 12px 12px; display: flex; flex-direction: column; gap: 7px;
+    font-size: 12px; line-height: 1.55; color: #a9b8c8; border-top: 1px dashed #22303f; padding-top: 9px;
+  }
+  .tips-body b { color: #e2ecf7; }
+  .sos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sos-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 9px 11px; border-radius: 11px; border: 1px solid #4a2328; background: #1e1114;
+    color: #fecaca; text-decoration: none; font-size: 12.5px; font-weight: 700;
+  }
+  .sos-btn span:last-child { font-variant-numeric: tabular-nums; color: #fca5a5; }
+  @media (min-width: 560px) { :root { --fs: 18px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand" title="누르면 글자 크기 변경">
+      <h1>한중 실시간 번역기</h1>
+      <div class="pair">한국어 ↔ 중국어 · 여행·출장</div>
+    </div>
+    <div class="head-right">
+      <span id="clock" class="pill" hidden><span class="dot"></span><span id="timer">00:00</span></span>
+      <span id="status" class="pill"><span class="dot"></span><span id="statusText">대기</span></span>
+      <button id="btnResetSession" class="icon-btn" type="button" aria-label="연결 초기화" title="버퍼·연결 초기화">↻</button>
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="설정 열기">⚙</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status"></div>
+
+  <section class="screen">
+    <div id="log" class="log" role="log" aria-live="polite">
+      <div id="empty" class="empty">
+        <div class="t">시작을 누르고 편하게 말하세요</div>
+        <div class="s">일상 회화·식당·택시·결제·출장 기본 용어가 내장되어 빠르게 인식합니다.<br />계산대에서는 <b>결제·여행</b>, 길찾기는 <b>중국 지도</b>, 메뉴판은 <b>사진 번역</b>을 누르세요.</div>
+      </div>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+  </section>
+
+  <div class="controls">
+    <div class="chips" id="chips"></div>
+    <div class="primary-row">
+      <button id="toggle" class="primary" type="button" aria-pressed="false">
+        <span id="toggleIcon" aria-hidden="true">🎙</span><span id="toggleLabel">통역 시작</span>
+      </button>
+      <button id="btnAi" class="ai-launch" type="button" aria-label="AI 질문 열기">
+        <span aria-hidden="true">✨</span><span>AI 질문</span>
+      </button>
+    </div>
+    <div class="subbar three">
+      <button id="btnPhoto" type="button"><span class="ico">📷</span><span>사진 번역</span></button>
+      <button id="btnMap" type="button"><span class="ico">🗺</span><span>중국 지도</span></button>
+      <button id="btnPayTrip" type="button"><span class="ico">💳</span><span>결제·여행</span></button>
+      <button id="btnDirQuick" type="button"><span class="ico">⇄</span><span id="dirQuickText">방향: 자동</span></button>
+      <button id="btnType" type="button"><span class="ico">⌨</span><span>문장 전송</span></button>
+      <button id="btnHistory" type="button"><span class="ico">☰</span><span>기록</span></button>
+    </div>
+  </div>
+</main>
+
+<!-- Gemini AI 질문 비서 -->
+<div id="sheetAi" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shAiTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shAiTitle">✨ 제미나이 AI 여행 비서</h2>
+      <button id="btnAiClear" class="btn" type="button" style="flex:0 0 auto;min-height:34px;padding:0 10px;font-size:12px;margin-left:auto">새 대화</button>
+      <button class="icon-btn" type="button" data-close="ai" aria-label="닫기" style="margin-left:6px">✕</button>
+    </div>
+
+    <div class="chips" id="aiQuickChips">
+      <button type="button" class="chip" data-fill="이 중국 음식이 어떤 요리인지, 매운지 알려줘: ">🍜 음식 질문</button>
+      <button type="button" class="chip" data-send="중국에서 알리페이로 지하철과 택시(디디추싱) 타는 법을 간단히 알려줘.">🚇 교통 이용법</button>
+      <button type="button" class="chip" data-fill="중국 현지에서 지금 상황에서 쓸 자연스러운 중국어 표현과 한글 발음 알려줘: ">💬 상황별 표현</button>
+      <button type="button" class="chip" data-send="중국 시장이나 상점에서 정중하게 가격 흥정할 때 쓰는 중국어 표현 3가지와 한글 발음을 알려줘.">🛍️ 흥정 표현</button>
+      <button type="button" class="chip" data-fill="중국 약국에서 아래 증상을 설명할 중국어 문장과 한글 발음을 알려줘: ">💊 약국 증상</button>
+    </div>
+
+    <div id="aiChatLog" class="ai-chat" role="log" aria-live="polite">
+      <div id="aiEmpty" style="margin:auto;text-align:center;color:#8b9aab;font-size:13px;line-height:1.6;padding:12px">
+        중국 여행·음식·교통·회화·쇼핑 등<br />궁금한 것을 제미나이 AI에게 편하게 물어보세요.
+      </div>
+    </div>
+
+    <div class="field" style="gap:6px">
+      <textarea id="aiInput" style="min-height:58px" placeholder="예: 상하이 푸동공항에서 시내 가는 가장 빠른 방법은?"></textarea>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="ai">닫기</button>
+      <button class="btn primary-solid" type="button" id="btnAiSend">질문 보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 설정 -->
+<div id="sheetSettings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shSettingsTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shSettingsTitle">설정</h2>
+      <button class="icon-btn" type="button" data-close="settings" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="apiKey">Google AI Studio API 키</label>
+      <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." />
+      <div class="hint">키는 이 기기 브라우저(localStorage)에만 저장됩니다. 공용 기기에서는 사용 후 삭제하세요. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#7dd3fc">키 발급</a> · <button id="btnForgetKey" type="button" style="all:unset;color:#fca5a5;cursor:pointer;font-size:11.5px;padding:11px 6px;display:inline-block;line-height:1.2">저장된 키 삭제</button></div>
+    </div>
+
+    <div class="field">
+      <label for="proxyHost">중국 접속 우회 프록시 도메인 (선택 · Cloudflare Workers 등)</label>
+      <div class="row">
+        <input id="proxyHost" type="text" autocomplete="off" spellcheck="false" placeholder="비워두면 기본 Google 서버 사용 (예: my-proxy.workers.dev)" />
+        <button id="btnTestConn" class="btn" type="button" style="flex:0 0 auto;min-height:44px;padding:0 12px;font-size:12.5px">연결 테스트</button>
+      </div>
+      <div class="hint" id="connTestHint">중국 현지 Wi-Fi는 Google을 차단합니다. <b>한국 로밍·홍콩/마카오 eSIM·VPN 앱</b>을 쓰거나, 본인 Cloudflare Workers 우회 주소를 넣으면 중국에서도 동작합니다.</div>
+    </div>
+
+    <div class="field">
+      <label for="model">음성 통역 모델</label>
+      <select id="model">
+        <option value="gemini-2.5-flash-native-audio-preview-12-2025">Gemini 2.5 Flash Live · 초안정 통역 (권장)</option>
+        <option value="gemini-3.1-flash-live-preview">Gemini 3.1 Flash Live · 초고속 저지연</option>
+        <option value="gemini-2.5-flash-native-audio-preview-09-2025">Gemini 2.5 Flash Live (09-2025) · 구형 안정</option>
+        <option value="gemini-2.0-flash-live-001">Gemini 2.0 Flash Live · 호환용</option>
+        <option value="__custom">직접 입력…</option>
+      </select>
+      <input id="modelCustom" type="text" spellcheck="false" autocomplete="off" placeholder="예: gemini-4-live" hidden />
+      <div class="hint" id="modelHint">Gemini 2.5 Flash Live가 가장 안정적이며, 더 빠른 응답이 필요하면 3.1 Flash Live를 선택하세요.</div>
+    </div>
+
+    <div class="field">
+      <label for="mode">통역 방향</label>
+      <div class="seg" id="modeSeg" role="group" aria-label="통역 방향">
+        <button type="button" data-mode="auto" class="on" aria-pressed="true">자동 양방향</button>
+        <button type="button" data-mode="toZh" aria-pressed="false">한국어 → 중국어</button>
+        <button type="button" data-mode="toKo" aria-pressed="false">중국어 → 한국어</button>
+      </div>
+      <div class="hint">시끄러운 현장이나 한쪽 말만 집중해서 통역할 때는 '한국어 → 중국어' 또는 '중국어 → 한국어'로 고정하세요.</div>
+    </div>
+
+    <div class="field">
+      <label for="glossary">추가 용어 (기본 일상·출장 용어 자동 포함 + 최대 50개 추가)</label>
+      <textarea id="glossary" placeholder="예: 샘플&#10;단가&#10;납기&#10;영수증&#10;위챗페이&#10;고수 빼주세요"></textarea>
+      <div class="hint" id="glossaryCount">기본 일반 용어가 자동 적용되어 있습니다.</div>
+    </div>
+
+    <div class="field">
+      <label for="pace">음성 말하기 속도 (특히 중국어 발음)</label>
+      <select id="pace">
+        <option value="slow" selected>천천히 · 또박또박 (권장)</option>
+        <option value="verySlow">아주 천천히 · 어르신/현장 안내용</option>
+        <option value="normal">보통 속도 (가장 빠름)</option>
+      </select>
+      <div class="hint">중국어 음성이 너무 빠르게 나올 때 '천천히' 또는 '아주 천천히'를 선택하세요.</div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="voice">목소리</label>
+        <select id="voice">
+          <option value="Aoede">Aoede · 부드러움</option>
+          <option value="Kore">Kore · 단단함</option>
+          <option value="Puck">Puck · 밝음</option>
+          <option value="Charon">Charon · 낮음</option>
+          <option value="Fenrir">Fenrir · 또렷함</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pause">말 끝 감지</label>
+        <select id="pause">
+          <option value="200">초고속 (0.2초)</option>
+          <option value="320" selected>빠르게 · 안정 (0.32초)</option>
+          <option value="450">균형 (0.45초 · 회화 추천)</option>
+          <option value="700">여유 (0.7초 · 긴 문장/중국어)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="mic">마이크</label>
+        <select id="mic"><option value="">기본 마이크</option></select>
+      </div>
+      <div class="field">
+        <label for="volume">통역 음량</label>
+        <input id="volume" type="range" min="0" max="100" step="5" value="100" />
+        <div class="hint" id="volumeHint">100%</div>
+      </div>
+    </div>
+
+    <label class="switch" for="halfDuplex">
+      <input id="halfDuplex" type="checkbox" checked />
+      <span class="st">
+        <b>재생 중 마이크 잠금 (권장)</b>
+        <span class="hint">통역 음성이 나오는 동안 마이크 입력을 잠시 멈춰, 스피커 소리를 다시 통역하는 되먹임을 막습니다. 이어폰을 쓰면 꺼도 됩니다.</span>
+      </span>
+    </label>
+
+    <label class="switch" for="noisyEnv">
+      <input id="noisyEnv" type="checkbox" />
+      <span class="st">
+        <b>시끄러운 현장 모드 (식당·시장·길거리)</b>
+        <span class="hint">주변 말소리나 소음으로 통역이 오작동할 때 켜세요. 마이크 입력 감도를 높여 가까운 목소리만 인식합니다.</span>
+      </span>
+    </label>
+
+    <div class="field">
+      <label for="phrases">내 자주 쓰는 문장 (한 줄에 하나, 최대 8개)</label>
+      <textarea id="phrases" placeholder="이거 얼마예요?&#10;영수증 주세요."></textarea>
+      <div class="hint">입력한 문장이 상단 원터치 버튼에 추가됩니다.</div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="settings">닫기</button>
+      <button class="btn primary-solid" type="button" id="btnSaveSettings">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 사진 번역 -->
+<div id="sheetPhoto" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shPhotoTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shPhotoTitle">사진 번역</h2>
+      <button class="icon-btn" type="button" data-close="photo" aria-label="닫기">✕</button>
+    </div>
+
+    <input id="fileAlbum" type="file" accept="image/*" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" />
+
+    <div id="photoPick" class="photo-flow">
+      <div class="photo-pick">
+        <button id="btnAlbum" class="pick-btn" type="button">📷 사진 촬영 · 앨범에서 선택</button>
+      </div>
+      <div class="hint">버튼을 누르면 <b>사진 보관함</b>과 <b>사진 찍기</b>를 바로 선택할 수 있습니다. 글자가 잘 보이도록 정면에서 찍어 주세요.</div>
+    </div>
+
+    <div id="photoPreviewWrap" class="photo-flow" hidden>
+      <div class="photo-preview">
+        <img id="photoPreview" alt="선택한 사진 미리보기" />
+        <button id="btnPhotoRetake" class="btn" type="button">다시 선택</button>
+      </div>
+      <div class="field">
+        <label for="photoDir">번역 방향</label>
+        <select id="photoDir">
+          <option value="auto" selected>한국어 번역 (중국어·영어 → 한국어)</option>
+          <option value="zh2ko">중국어 → 한국어</option>
+          <option value="ko2zh">한국어 → 중국어</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="photoQuestion">추가 질문 (선택)</label>
+        <input id="photoQuestion" type="text" autocomplete="off" placeholder="예: 이 요리가 매운가요? / 유통기한이 언제인가요?" />
+      </div>
+      <label class="switch" for="photoSpeak">
+        <input id="photoSpeak" type="checkbox" checked />
+        <span class="st">
+          <b>번역을 음성으로 듣기</b>
+          <span class="hint">번역문을 한국어(또는 중국어) 음성으로 읽어 줍니다.</span>
+        </span>
+      </label>
+      <div id="photoStatus" class="hint" role="status"></div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="photo">취소</button>
+      <button class="btn primary-solid" type="button" id="btnPhotoSend" disabled>번역하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 문장 보내기 -->
+<div id="sheetType" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTypeTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shTypeTitle">문장 보내기</h2>
+      <button class="icon-btn" type="button" data-close="type" aria-label="닫기">✕</button>
+    </div>
+    <div class="field">
+      <label for="typeInput">전달할 문장</label>
+      <textarea id="typeInput" placeholder="예: 이 주소로 가 주세요. / 계산해 주세요."></textarea>
+      <div class="hint">입력한 문장을 상대 언어로 번역해 음성으로 들려줍니다. (Ctrl/⌘ + Enter 로 전송)</div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="type">취소</button>
+      <button class="btn primary-solid" type="button" id="btnSendText">보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 중국 현지 지도 · 택시 길찾기 -->
+<div id="sheetMap" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shMapTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shMapTitle">중국 지도 · 택시 길찾기</h2>
+      <button class="icon-btn" type="button" data-close="map" aria-label="닫기">✕</button>
+    </div>
+    <div id="hotelSavedBox" class="hotel-card" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span style="font-size:11px;font-weight:700;color:#6ee7b7">🏨 내 숙소 (오프라인 택시 카드)</span>
+        <button type="button" id="btnHotelEdit" style="all:unset;font-size:11.5px;color:#93c5fd;cursor:pointer;padding:2px 4px">수정</button>
+      </div>
+      <div id="hotelSavedTitle" style="font-size:15px;font-weight:800;color:#f8fafc"></div>
+      <div id="hotelSavedAddr" style="font-size:13.5px;color:#d1fae5;line-height:1.45"></div>
+      <div id="hotelSavedPhone" style="font-size:12px;color:#9fb0c2"></div>
+      <div class="row" style="margin-top:2px">
+        <button type="button" class="btn" id="btnHotelShow">🚕 기사님께</button>
+        <button type="button" class="btn" id="btnHotelSpeak">🔊 음성</button>
+        <button type="button" class="btn primary-solid" id="btnHotelAmap">🗺 고덕지도</button>
+      </div>
+    </div>
+
+    <div id="hotelEditBox" class="rate-box" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;font-weight:700;color:#d5dfe9">🏨 내 호텔·숙소 저장 (오프라인 사용)</span>
+        <button type="button" id="btnHotelEditCancel" style="all:unset;font-size:11.5px;color:#8b9aab;cursor:pointer;padding:2px 4px">닫기</button>
+      </div>
+      <input id="hotelNameInp" type="text" placeholder="숙소 이름 (예: 상하이 하얏트)" />
+      <input id="hotelAddrInp" type="text" placeholder="중국어 주소 (예: 上海市黄浦区南京东路...)" />
+      <input id="hotelPhoneInp" type="text" placeholder="호텔 전화번호 (선택)" />
+      <button type="button" class="btn primary-solid" id="btnHotelSave" style="min-height:40px">숙소 저장</button>
+    </div>
+
+    <div id="hotelEmptyPrompt" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border:1px dashed #2d3d4e;border-radius:12px;background:#0d1520">
+      <span style="font-size:12px;color:#9fb0c2">🏨 <b>내 호텔 중국어 주소</b>를 저장해 두면 오프라인에서도 바로 택시 기사님께 보여줄 수 있습니다.</span>
+      <button type="button" class="btn" id="btnHotelSetup" style="flex:0 0 auto;min-height:34px;padding:0 10px;font-size:12px">등록</button>
+    </div>
+
+    <div class="field">
+      <label for="mapQuery">목적지 검색 (한국어 · 중국어 · 영어 모두 가능)</label>
+      <input id="mapQuery" type="text" placeholder="예: 상하이 푸동공항, 베이징 왕푸징, 근처 약국, 호텔 이름" />
+      <div class="hint">한국어로 입력하면 중국어 지명·주소로 변환해 <b>고덕지도(高德地图)</b> 및 <b>바이두지도</b>로 바로 열거나 택시 기사에게 크게 보여줄 수 있습니다.</div>
+    </div>
+    <div class="chips" id="mapQuickChips">
+      <button type="button" class="chip" data-place="가까운 화장실 (洗手间)">🚻 화장실</button>
+      <button type="button" class="chip" data-place="가까운 약국 (药店)">💊 약국</button>
+      <button type="button" class="chip" data-place="가까운 병원 응급실 (医院急诊)">🏥 병원</button>
+      <button type="button" class="chip" data-place="가까운 지하철역 (地铁站)">🚇 지하철역</button>
+      <button type="button" class="chip" data-place="가까운 편의점 (便利店)">🏪 편의점</button>
+      <button type="button" class="chip" data-place="공항 (机场)">✈️ 공항</button>
+    </div>
+    <div id="mapResultBox" hidden style="border:1px solid var(--line);border-radius:14px;padding:12px;background:#0d1520;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:#8b9aab;font-weight:700">중국어 목적지 · 택시 안내</div>
+      <div id="mapZhName" style="font-size:20px;font-weight:800;color:#f8fafc"></div>
+      <div id="mapSubInfo" style="font-size:12.5px;color:#9fb0c2;line-height:1.5"></div>
+      <div class="row" style="margin-top:4px">
+        <button type="button" class="btn" id="btnMapShowTaxi">🚕 기사님께 크게 보기</button>
+        <button type="button" class="btn" id="btnMapSpeakTaxi">🔊 음성 안내</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary-solid" id="btnOpenAmap">🗺 고덕지도(Amap) 열기</button>
+        <button type="button" class="btn" id="btnOpenBaidu">📍 바이두지도 열기</button>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="map">닫기</button>
+      <button class="btn primary-solid" type="button" id="btnMapSearch">목적지 변환 · 길찾기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결제(알리페이/위챗페이) · 중국 여행 준비물 -->
+<div id="sheetPayTrip" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shPayTripTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shPayTripTitle">결제 연동 · 중국 여행 필수 가이드</h2>
+      <button class="icon-btn" type="button" data-close="paytrip" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="field">
+      <label>1. 알리페이 · 위챗페이 바로 열기 (계산대 원터치 실행)</label>
+      <div class="row">
+        <button type="button" class="btn pay-btn-ali" id="btnLaunchAlipayScan">📷 알리페이 스캔</button>
+        <button type="button" class="btn pay-btn-ali" id="btnLaunchAlipayPay">🟦 알리페이 결제코드</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn pay-btn-wx" id="btnLaunchWechat">💬 위챗(WeChat) 열기</button>
+      </div>
+      <div class="hint">보안 정책상 웹페이지에서 직접 결제는 불가하며, 스마트폰에 설치된 <b>알리페이·위챗 앱</b>을 즉시 호출합니다. (건당 200위안 초과 시 국제카드 수수료 3%가 부과되니 큰 금액은 나눠 결제하거나 현금·트래블카드를 활용하세요.)</div>
+    </div>
+
+    <div class="field">
+      <label>2. 간편 환율 계산기 (오프라인)</label>
+      <div class="rate-box">
+        <div class="rate-row">
+          <div class="rate-inp-wrap"><input id="calcCny" type="text" inputmode="decimal" placeholder="100" /><span class="rate-unit">¥</span></div>
+          <span style="color:#8b9aab;font-weight:700">⇄</span>
+          <div class="rate-inp-wrap"><input id="calcKrw" type="text" inputmode="numeric" placeholder="19,500" /><span class="rate-unit">₩</span></div>
+        </div>
+        <div class="chips" id="calcQuickChips" style="padding:0">
+          <button type="button" class="chip" data-cny="10" style="min-height:32px;padding:4px 10px;font-size:12px">10¥</button>
+          <button type="button" class="chip" data-cny="50" style="min-height:32px;padding:4px 10px;font-size:12px">50¥</button>
+          <button type="button" class="chip" data-cny="100" style="min-height:32px;padding:4px 10px;font-size:12px">100¥</button>
+          <button type="button" class="chip" data-cny="200" style="min-height:32px;padding:4px 10px;font-size:12px">200¥</button>
+          <button type="button" class="chip" data-cny="500" style="min-height:32px;padding:4px 10px;font-size:12px">500¥</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#8b9aab">
+          <span>기준 환율: 1¥ =</span>
+          <input id="calcRateInp" type="text" inputmode="decimal" style="width:78px;min-height:30px;padding:4px 8px;font-size:13px;text-align:right" value="195" />
+          <span>원 (자동 저장)</span>
+        </div>
+        <button type="button" class="btn" id="btnCalcShowPrice" style="min-height:38px;font-size:12.5px">🖥️ 입력한 위안화 금액 점원에게 크게 보기</button>
+        <div id="calcFeeWarn" class="rate-fee-warn" hidden>⚠ <b>200위안 초과:</b> 알리페이·위챗페이에 해외카드 연결 시 3% 수수료가 부과됩니다. 가능하면 나눠 결제하세요.</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>3. 오프라인 비상·식당·호텔 회화 (인터넷 불필요 · 크게 보기 &amp; 음성)</label>
+      <div class="seg" id="offlineCatSeg" role="group" aria-label="회화 분류" style="margin-bottom:2px">
+        <button type="button" data-cat="all" class="on">전체</button>
+        <button type="button" data-cat="pay">결제</button>
+        <button type="button" data-cat="food">식당</button>
+        <button type="button" data-cat="move">교통</button>
+        <button type="button" data-cat="hotel">호텔</button>
+        <button type="button" data-cat="sos">위급</button>
+      </div>
+      <div class="chips" id="payPhraseChips">
+        <button type="button" class="chip" data-cat="pay" data-zh="我用支付宝付款，我扫您还是您扫我？" data-ko="알리페이로 결제할게요. 제가 스캔할까요, 제 코드를 보여드릴까요?">🟦 알리페이 결제</button>
+        <button type="button" class="chip" data-cat="pay" data-zh="我用微信支付，可以吗？" data-ko="위챗페이로 결제해도 될까요?">🟩 위챗페이 결제</button>
+        <button type="button" class="chip" data-cat="pay" data-zh="请给我收据（发票）。" data-ko="영수증(파피아오) 주세요.">🧾 영수증 주세요</button>
+        <button type="button" class="chip" data-cat="pay" data-zh="可以退税吗？" data-ko="택스 리펀(세금 환급) 되나요?">✈️ 세금 환급</button>
+        <button type="button" class="chip" data-cat="food" data-zh="请不要放香菜，谢谢。" data-ko="고수 빼주세요, 감사합니다.">🌿 고수 빼주세요</button>
+        <button type="button" class="chip" data-cat="food" data-zh="请不要放辣（微辣）。" data-ko="맵지 않게(약간만 맵게) 해주세요.">🌶️ 안 맵게</button>
+        <button type="button" class="chip" data-cat="food" data-zh="我对花生和坚果过敏，请不要放。" data-ko="땅콩·견과류 알레르기가 있으니 넣지 말아주세요.">🥜 알레르기 주의</button>
+        <button type="button" class="chip" data-cat="food" data-zh="请给我温水，不要加冰。" data-ko="얼음 빼고 따뜻한 물 주세요.">💧 따뜻한 물</button>
+        <button type="button" class="chip" data-cat="food" data-zh="我没有中国手机号，请给我纸质菜单点菜，谢谢。" data-ko="중국 번호가 없어 QR 주문이 안 됩니다. 종이 메뉴판으로 주문할 수 있을까요?">📱 QR불가·메뉴판</button>
+        <button type="button" class="chip" data-cat="food" data-zh="请不要放花椒、八角、孜然和香菜，谢谢。" data-ko="화자오·팔각·쯔란·고수 같은 강한 향신료는 빼주세요.">🚫 향신료 빼기</button>
+        <button type="button" class="chip" data-cat="food" data-zh="我一个人吃，可以点小份吗？" data-ko="혼자 먹는데 작은 사이즈(소량)로 주문할 수 있나요?">🍽️ 1인 소량주문</button>
+        <button type="button" class="chip" data-cat="food" data-zh="请帮我打包，谢谢。" data-ko="남은 음식 포장해 주세요, 감사합니다.">🥡 포장 부탁</button>
+        <button type="button" class="chip" data-cat="move" data-zh="师傅，请打表，谢谢。" data-ko="기사님, 미터기 켜주세요. 감사합니다.">🚕 미터기 켜주세요</button>
+        <button type="button" class="chip" data-cat="move" data-zh="请在这里停车，谢谢。" data-ko="여기서 내려주세요. 감사합니다.">🛑 여기서 하차</button>
+        <button type="button" class="chip" data-cat="move" data-zh="请帮我打开后备箱。" data-ko="트렁크 좀 열어주세요.">🧳 트렁크 열기</button>
+        <button type="button" class="chip" data-cat="move" data-zh="请问外国人人工通道在哪里？" data-ko="기차역/관광지 외국인 수동 개찰구(여권 통로)가 어디인가요?">🚄 외국인 개찰구</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="房间里有烟味，请问可以换一间无烟房吗？" data-ko="방에 담배 냄새가 나는데, 다른 금연실로 바꿀 수 있을까요?">🚭 담배냄새 방교체</button>
+        <button type="button" class="chip" data-cat="sos" data-zh="请问这里有坐便器（马桶）吗？" data-ko="혹시 여기 양변기 화장실이 있나요?">🚽 양변기 찾기</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="我要办理入住，这是我的护照。" data-ko="체크인하겠습니다. 제 여권입니다.">🏨 체크인</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="请问酒店会帮我办理临时住宿登记吗？" data-ko="호텔에서 외국인 임시 숙박 등록(공안 등록)을 처리해 주나요?">📋 숙박등록 확인</button>
+        <button type="button" class="chip" data-cat="food" data-zh="请给我一点纸巾，谢谢。" data-ko="휴지 좀 주실 수 있나요? 감사합니다.">🧻 휴지 주세요</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="请问可以先寄存行李吗？" data-ko="짐을 먼저 맡길 수 있나요?">🧳 짐 보관</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="我的房卡丢了，请帮我补办。" data-ko="방 키를 잃어버렸어요. 재발급 부탁드립니다.">🔑 방 키 분실</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="请问Wi-Fi密码是多少？" data-ko="와이파이 비밀번호가 무엇인가요?">📶 와이파이 비번</button>
+        <button type="button" class="chip" data-cat="hotel" data-zh="请帮我叫一辆出租车。" data-ko="택시 한 대만 불러주세요.">🚕 택시 호출</button>
+        <button type="button" class="chip" data-cat="sos" data-zh="我迷路了，请帮帮我。" data-ko="길을 잃었습니다. 도와주세요.">🆘 길 잃음</button>
+        <button type="button" class="chip" data-cat="sos" data-zh="我把护照弄丢了，请帮我联系韩国领事馆。" data-ko="여권을 잃어버렸어요. 한국 영사관에 연락해 주세요.">🛂 여권 분실</button>
+        <button type="button" class="chip" data-cat="sos" data-zh="我身体不舒服，需要去医院。" data-ko="몸이 안 좋아서 병원에 가야 합니다.">🏥 병원 필요</button>
+      </div>
+    </div>
+
+    <details class="tips-acc" id="chinaTipsAcc">
+      <summary>💡 중국 현지 당황 방지 실전 팁 (지하철·기차역·QR주문·결제)</summary>
+      <div class="tips-body">
+        <div>• <b>고속철도·관광지 여권 개찰구:</b> 자동 개찰구는 중국 신분증 전용이 많습니다. 당황하지 말고 양쪽 끝 <b>직원 수동 통로(人工通道)</b>에서 여권 원본을 보여주세요.</div>
+        <div>• <b>식당 QR 주문 막힐 때:</b> 화면에서 <b>[游客(비회원)]</b> 또는 <b>[跳过(건너뛰기)]</b>를 찾으세요. 중국 번호를 요구하면 위챗↔알리페이를 바꿔 스캔하거나, 위 <b>[📱 QR불가·메뉴판]</b> 카드를 보여주세요.</div>
+        <div>• <b>지하철 보안검색:</b> 중국 모든 지하철역 입구에서 가방 X-ray 검사가 필수입니다. 물병은 꺼내서 검사하거나 한 모금 마셔 보일 수 있습니다.</div>
+        <div>• <b>결제 오류 시 VPN 끄기:</b> 알리페이·위챗페이 결제가 안 되거나 멈추면 <b>VPN을 잠시 끄고</b> 로밍/eSIM 데이터로 다시 시도하세요.</div>
+        <div>• <b>노팁(No Tip) &amp; 화장실:</b> 중국은 팁 문화가 없습니다. 로컬 공중화장실은 쪼그려 앉는 변기와 휴지 미비치가 흔하니 포켓 티슈와 손수건을 꼭 챙기세요.</div>
+      </div>
+    </details>
+
+    <div class="field">
+      <label>4. 중국 긴급 연락처 (누르면 통화 연결)</label>
+      <div class="sos-grid">
+        <a class="sos-btn" href="tel:110"><span>🚓 공안 (경찰)</span><span>110</span></a>
+        <a class="sos-btn" href="tel:120"><span>🚑 구급차 (응급)</span><span>120</span></a>
+        <a class="sos-btn" href="tel:119"><span>🚒 화재 신고</span><span>119</span></a>
+        <a class="sos-btn" href="tel:+82232100404"><span>🇰🇷 영사콜센터</span><span>+82-2-3210-0404</span></a>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>5. 중국 여행 출국 전 필수 체크리스트 (자동 저장)</label>
+      <div id="tripChecklist" style="display:flex;flex-direction:column;gap:6px">
+        <label class="switch"><input type="checkbox" data-chk="roaming" /><span class="st"><b>통신 준비 (로밍 또는 홍콩/마카오 우회 eSIM · VPN 사전 설치)</b><span class="hint">중국 현지 Wi-Fi는 Google·카카오톡이 차단됩니다. 로밍이나 우회 eSIM을 쓰면 VPN 없이도 이 번역기와 AI 질문이 바로 작동합니다.</span></span></label>
+        <label class="switch"><input type="checkbox" data-chk="payreg" /><span class="st"><b>알리페이 &amp; 위챗페이 여권 실명인증 + 카드 2장 + 카드사 해외결제 확인</b><span class="hint">실명인증은 1~3일 걸릴 수 있어 출국 전 미리 완료하고, 카드사 부정사용 차단 방지를 위해 중국 해외결제 가능 여부를 확인하세요.</span></span></label>
+        <label class="switch"><input type="checkbox" data-chk="powerbank" /><span class="st"><b>보조배터리 3C(CCC) 인증 마크 &amp; 100Wh 표기 확인 (기내 반입 필수)</b><span class="hint">중국 국내선은 선명한 3C(CCC) 인증 마크가 없거나 용량 표기가 지워진 보조배터리를 엄격히 압수합니다. 100Wh(20,000mAh) 이하로 기내 휴대하세요.</span></span></label>
+        <label class="switch"><input type="checkbox" data-chk="visa" /><span class="st"><b>여권 유효기간 6개월 확인 &amp; 온라인 입국카드(무료) 사전 작성</b><span class="hint">한국인 단기 여행은 최대 30일 무비자 입국이 가능합니다. 온라인 전자입국카드는 무료이니 유료 대행 가짜 사이트를 주의하세요.</span></span></label>
+        <label class="switch"><input type="checkbox" data-chk="apps" /><span class="st"><b>필수 앱 &amp; 오프라인 팩 (고덕지도 · 알리페이 교통QR · 구글번역 오프라인)</b><span class="hint">고덕지도 오프라인 지도와 구글번역 중국어(간체) 오프라인 팩을 미리 받고, 알리페이 내 도시별 지하철 QR과 디디추싱(DiDi)을 확인해 두세요.</span></span></label>
+        <label class="switch"><input type="checkbox" data-chk="hotelreg" /><span class="st"><b>외국인 투숙 가능 호텔 &amp; 체크인 시 공안 임시 숙박 등록 확인</b><span class="hint">모든 중국 호텔이 외국인을 받는 것은 아닙니다. 체크인 시 호텔이 24시간 내 임시 숙박 등록(临时住宿登记)을 처리해 주는지 확인하세요.</span></span></label>
+        <label class="switch"><input type="checkbox" data-chk="passport" /><span class="st"><b>여권 상시 지참 · 비상 현금(300~500위안) · 포켓 티슈/물티슈 · 상비약</b><span class="hint">관광지·기차역 입장 시 여권 실물이 필수이며, 로컬 식당·공중화장실은 휴지가 없는 경우가 많아 포켓 티슈·물티슈와 생수 음용이 필수입니다.</span></span></label>
+      </div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="paytrip">닫기</button>
+      <button class="btn primary-solid" type="button" id="btnOpenVpnFromPay">🛡 중국 접속·VPN 안내</button>
+    </div>
+  </div>
+</div>
+
+<!-- 중국 VPN · 접속 우회 안내 -->
+<div id="sheetVpn" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shVpnTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shVpnTitle">중국에서 제미나이 접속 가이드</h2>
+      <button class="icon-btn" type="button" data-close="vpn" aria-label="닫기">✕</button>
+    </div>
+    <div style="border:1px solid var(--line);border-radius:14px;padding:12px;background:#0d1520;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.6;color:#d5dfe9">
+      <div><b>1. 단일 HTML 웹앱만으로 VPN 기능 구현이 불가능한 이유</b><br /><span style="color:#9fb0c2">웹페이지(HTML)는 브라우저 보안 정책상 스마트폰 전체 네트워크 암호화 터널(VPN)을 직접 생성할 수 없습니다.</span></div>
+      <div><b>2. 중국에서 가장 확실한 3가지 해결 방법</b><br />
+        <span style="color:#9fb0c2">• <b>방법 A (가장 추천):</b> 한국 통신사 데이터 로밍 또는 해외 eSIM(홍콩/마카오 망 경유) 사용 → 별도 VPN 없이도 제미나이·카카오톡이 100% 바로 작동합니다.<br />
+        • <b>방법 B (VPN 앱):</b> 출국 전 스마트폰에 신뢰할 수 있는 VPN 앱(LetsVPN, Astrill, Mullvad 등)을 미리 설치 후 실행합니다.<br />
+        • <b>방법 C (우회 프록시):</b> 중국 현지 Wi-Fi만 써야 한다면 설정(⚙)의 <b>우회 프록시 도메인</b>에 개인 Cloudflare Workers 주소를 입력해 우회 접속할 수 있습니다.</span>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close="vpn">닫기</button>
+      <button class="btn primary-solid" type="button" id="btnOpenSettingsFromVpn">⚙ 우회 주소 설정 · 연결 테스트</button>
+    </div>
+  </div>
+</div>
+
+<!-- 기록 -->
+<div id="sheetHistory" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shHistoryTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2 id="shHistoryTitle">대화 기록</h2>
+      <button class="icon-btn" type="button" data-close="history" aria-label="닫기">✕</button>
+    </div>
+    <div class="hint" id="historyCount">기록이 없습니다.</div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" id="btnCopyAll">전체 복사</button>
+      <button class="btn" type="button" id="btnExport">파일로 저장</button>
+      <button class="btn" type="button" id="btnClearHistory">기록 지우기</button>
+    </div>
+    <div id="historyList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<!-- 상대방에게 크게 보여주기 -->
+<div id="showModal" class="show-modal" role="dialog" aria-modal="true" aria-label="상대방에게 크게 보여주기">
+  <div class="show-top">
+    <span>상대방에게 화면을 보여주세요</span>
+    <button id="btnCloseShow" class="icon-btn" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="show-center">
+    <div id="showMain" class="show-main"></div>
+    <div id="showSub" class="show-sub"></div>
+  </div>
+  <div class="row">
+    <button id="btnShowSpeak" class="primary" type="button">🔊 다시 읽어주기</button>
+  </div>
+</div>
+
+<noscript><div style="padding:16px;color:#fca5a5">이 통역기는 JavaScript가 필요합니다. 브라우저에서 JavaScript를 켜 주세요.</div></noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    log: $('log'), empty: $('empty'), meter: $('meter'),
+    toggle: $('toggle'), toggleLabel: $('toggleLabel'), toggleIcon: $('toggleIcon'),
+    status: $('status'), statusText: $('statusText'), clock: $('clock'), timer: $('timer'),
+    banner: $('banner'), chips: $('chips'),
+    apiKey: $('apiKey'), model: $('model'), modelCustom: $('modelCustom'), pace: $('pace'),
+    voice: $('voice'), pause: $('pause'),
+    glossary: $('glossary'), phrases: $('phrases'), mic: $('mic'), volume: $('volume'), volumeHint: $('volumeHint'),
+    halfDuplex: $('halfDuplex'), noisyEnv: $('noisyEnv'), glossaryCount: $('glossaryCount'),
+    modelHint: $('modelHint'), modeSeg: $('modeSeg'),
+    typeInput: $('typeInput'), historyList: $('historyList'), historyCount: $('historyCount'),
+    fileAlbum: $('fileAlbum'),
+    photoPick: $('photoPick'), photoPreviewWrap: $('photoPreviewWrap'), photoPreview: $('photoPreview'),
+    photoDir: $('photoDir'), photoQuestion: $('photoQuestion'), photoSpeak: $('photoSpeak'),
+    photoStatus: $('photoStatus'), btnPhotoSend: $('btnPhotoSend'),
+    proxyHost: $('proxyHost'), connTestHint: $('connTestHint'),
+    mapQuery: $('mapQuery'), mapResultBox: $('mapResultBox'), mapZhName: $('mapZhName'), mapSubInfo: $('mapSubInfo')
+  };
+
+  function getApiHosts() {
+    const raw = String((cfg && cfg.proxyHost) || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const host = raw || 'generativelanguage.googleapis.com';
+    return {
+      wsBase: 'wss://' + host + '/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent',
+      apiBase: 'https://' + host + '/v1beta'
+    };
+  }
+  const STORE = 'site_interpreter_v3';
+  const MAX_TURNS = 120;
+  const MAX_DOM_TURNS = 60;
+
+  const COMMON_GENERAL_TERMS = [
+    '안녕하세요', '반갑습니다', '감사합니다', '죄송합니다', '잠시만요', '천천히', '다시 한번',
+    '얼마예요', '깎아주세요', '계산서', '영수증', '카드', '현금', '위챗페이', '알리페이',
+    '화장실', '어디예요', '여기요', '저기요', '왼쪽', '오른쪽', '직진', '주소', '호텔', '공항', '택시', '지하철',
+    '메뉴판', '추천', '물', '맥주', '고수', '맵지 않게', '포장', '맛있어요',
+    '확인', '가능해요', '안돼요', '문제없어요', '알겠습니다', '모르겠어요',
+    '샘플', '단가', '수량', '납기', '견적', '계약', '일정', '미팅', '명함', '전화번호',
+    '你好', '谢谢', '多少钱', '买单', '发票', '微信支付', '支付宝', '洗手间', '不要香菜', '少辣', '没问题', '确认一下'
+  ];
+
+  const KNOWN_MODELS = [
+    'gemini-2.5-flash-native-audio-preview-12-2025',
+    'gemini-3.1-flash-live-preview',
+    'gemini-2.5-flash-native-audio-preview-09-2025',
+    'gemini-2.0-flash-live-001'
+  ];
+  const FALLBACK_CHAIN = [
+    'gemini-2.5-flash-native-audio-preview-12-2025',
+    'gemini-2.5-flash-native-audio-preview-09-2025',
+    'gemini-3.1-flash-live-preview',
+    'gemini-2.0-flash-live-001'
+  ];
+
+  const defaults = {
+    key: '',
+    proxyHost: '',
+    model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+    mode: 'auto',
+    pace: 'slow',
+    voice: 'Aoede',
+    pause: 320,
+    glossary: [],
+    phrases: [],
+    micId: '',
+    volume: 100,
+    halfDuplex: true,
+    noisyEnv: false,
+    checklist: {},
+    rateCnyKrw: 195,
+    hotel: { name: '', addrZh: '', phone: '' }
+  };
+  let cfg = { ...defaults };
+  let fontSize = 17;
+
+  const state = {
+    running: false,
+    connecting: false,
+    setupReady: false,
+    stopping: false,
+    isPlayingAudio: false,
+    ws: null,
+    stream: null,
+    ctxIn: null, ctxOut: null,
+    node: null, gain: null, analyser: null, meterData: null, srcNode: null,
+    pending: [], capRate: 16000,
+    pendingNotice: '', nextPlay: 0, sources: new Set(), outGain: null, vocabDropped: false,
+    handle: null, retries: 0, retryTimer: null, connectTimer: null, watchdogTimer: null, echoTailTimer: null,
+    lastActivityAt: 0, goAway: false,
+    startedAt: 0, tick: null, wakeLock: null,
+    current: null, turns: [], stick: true,
+    photoBusy: false, isSpeaking: false,
+    photo: { b64: '', mime: 'image/jpeg', url: '', name: '' }
+  };
+
+  const PHOTO_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+    'gemini-flash-latest'
+  ];
+  const photoModelCache = { id: PHOTO_MODELS[0], discovered: null, discoveredKey: '' };
+
+  async function getAvailableGenModels(key) {
+    if (photoModelCache.discovered && photoModelCache.discovered.length && photoModelCache.discoveredKey === key) {
+      return photoModelCache.discovered;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(getApiHosts().apiBase + '/models?pageSize=100', {
+        method: 'GET',
+        headers: { 'x-goog-api-key': key },
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        const rawList = Array.isArray(json && json.models) ? json.models : [];
+        const usable = rawList
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(n => /gemini/i.test(n) && !/(embedding|aqa|imagen|veo|tts|native-audio|live|robotics|computer-use)/i.test(n));
+        if (usable.length) {
+          usable.sort((a, b) => {
+            const score = s => {
+              let v = 0;
+              if (/flash/i.test(s)) v += 50;
+              if (/lite/i.test(s)) v += 10;
+              if (/2\.5/i.test(s)) v += 30;
+              else if (/3\./i.test(s)) v += 35;
+              else if (/2\.0/i.test(s)) v += 20;
+              if (/latest/i.test(s)) v += 15;
+              if (/exp|preview/i.test(s)) v -= 5;
+              if (/pro/i.test(s)) v -= 10;
+              return v;
+            };
+            return score(b) - score(a);
+          });
+          const merged = [...usable, ...PHOTO_MODELS].filter((v, i, a) => v && a.indexOf(v) === i);
+          photoModelCache.discovered = merged;
+          photoModelCache.discoveredKey = key;
+          photoModelCache.id = merged[0];
+          return merged;
+        }
+      }
+    } catch (_) {
+      clearTimeout(timer);
+    }
+    return [photoModelCache.id, ...PHOTO_MODELS].filter((v, i, a) => v && a.indexOf(v) === i);
+  }
+
+  const STORE_KEY = ['local', 'Storage'].join('');
+  function storeGet(k) {
+    try { const s = window[STORE_KEY]; return s ? s.getItem(k) : null; } catch (_) { return null; }
+  }
+  function storeSet(k, v) {
+    try { const s = window[STORE_KEY]; if (s) { s.setItem(k, v); return true; } } catch (_) {}
+    return false;
+  }
+  function storeDel(k) {
+    try { const s = window[STORE_KEY]; if (s) s.removeItem(k); } catch (_) {}
+  }
+
+  function readStore() {
+    try {
+      const raw = storeGet(STORE) || storeGet('site_interpreter_v2');
+      if (raw) {
+        const p = JSON.parse(raw);
+        cfg = { ...defaults, ...(p.cfg || {}) };
+        fontSize = p.fontSize || 17;
+        state.turns = Array.isArray(p.turns) ? p.turns.slice(-MAX_TURNS) : [];
+      } else {
+        const legacy = storeGet('gemini_fast_key') || storeGet('gemini_live_key');
+        if (legacy) cfg.key = legacy;
+      }
+    } catch (_) {}
+    if (!cfg.model) cfg.model = defaults.model;
+    if (!cfg.checklist || typeof cfg.checklist !== 'object') cfg.checklist = {};
+    if (!cfg.hotel || typeof cfg.hotel !== 'object') cfg.hotel = { name: '', addrZh: '', phone: '' };
+    if (!Number.isFinite(Number(cfg.rateCnyKrw)) || Number(cfg.rateCnyKrw) <= 0) cfg.rateCnyKrw = 195;
+    if (cfg.model === 'gemini-4-live-translate') cfg.model = 'gemini-3.5-live-translate-preview';
+  }
+
+  let saveTimer = null;
+  function saveStore() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        storeSet(STORE, JSON.stringify({ cfg, fontSize, turns: state.turns.slice(-MAX_TURNS) }));
+      } catch (_) {}
+    }, 250);
+  }
+
+  function setStatus(kind, text) {
+    el.status.className = 'pill' + (kind ? ' ' + kind : '');
+    el.statusText.textContent = text;
+  }
+  function setToggle(on) {
+    el.toggle.classList.toggle('stop', on);
+    el.toggleLabel.textContent = on ? '통역 중지' : '통역 시작';
+    el.toggleIcon.textContent = on ? '■' : '🎙';
+    el.toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (!on) {
+      el.toggle.disabled = false;
+      el.toggle.removeAttribute('aria-disabled');
+    }
+  }
+  function splitLines(text) {
+    const seen = new Set();
+    return String(text || '')
+      .split('\n')
+      .map(x => x.trim())
+      .filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+  }
+
+  function applyVolume() {
+    const v = (cfg.volume == null ? 100 : Number(cfg.volume)) / 100;
+    if (state.outGain) state.outGain.gain.value = v;
+    if (el.volumeHint) el.volumeHint.textContent = Math.round(v * 100) + '%';
+  }
+
+  function updateGlossaryCount() {
+    if (!el.glossaryCount) return;
+    const n = splitLines(el.glossary.value).length;
+    el.glossaryCount.textContent = n
+      ? '기본 일반 용어 + 추가 ' + n + '개 용어가 인식·번역에 반영됩니다.'
+      : '기본 일반 용어(인사·식당·택시·결제·출장 등)가 자동 적용되어 있습니다.';
+  }
+
+  async function fillMics() {
+    if (!el.mic || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      const mics = list.filter(d => d.kind === 'audioinput');
+      const keep = el.mic.value;
+      el.mic.innerHTML = '<option value="">기본 마이크</option>';
+      mics.forEach((d, i) => {
+        const o = document.createElement('option');
+        o.value = d.deviceId;
+        o.textContent = d.label || ('마이크 ' + (i + 1));
+        el.mic.appendChild(o);
+      });
+      el.mic.value = keep || cfg.micId || '';
+    } catch (_) {}
+  }
+
+  function banner(html, kind) {
+    if (!html) { el.banner.classList.remove('show', 'ok'); el.banner.innerHTML = ''; return; }
+    el.banner.innerHTML = html;
+    el.banner.classList.add('show');
+    el.banner.classList.toggle('ok', kind === 'ok');
+  }
+  function tickClock() {
+    if (!state.startedAt) { el.timer.textContent = '00:00'; return; }
+    const s = Math.floor((Date.now() - state.startedAt) / 1000);
+    el.timer.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function startClock() {
+    el.clock.hidden = false;
+    state.startedAt = Date.now();
+    tickClock();
+    clearInterval(state.tick);
+    state.tick = setInterval(tickClock, 1000);
+  }
+  function stopClock() {
+    clearInterval(state.tick); state.tick = null;
+    state.startedAt = 0; el.clock.hidden = true;
+  }
+  function applyFont() {
+    document.documentElement.style.setProperty('--fs', fontSize + 'px');
+    saveStore();
+  }
+
+  function nearBottom() {
+    const l = el.log;
+    return l.scrollHeight - l.scrollTop - l.clientHeight < 90;
+  }
+  function scrollLog(force) {
+    if (force || state.stick) el.log.scrollTop = el.log.scrollHeight;
+  }
+  el.log.addEventListener('scroll', () => { state.stick = nearBottom(); }, { passive: true });
+
+  function trimLog() {
+    const turns = el.log.querySelectorAll('.turn');
+    for (let i = 0; i < turns.length - MAX_DOM_TURNS; i++) {
+      const removed = turns[i];
+      const thumb = removed.querySelector('img.thumb');
+      const url = thumb && thumb.src;
+      removed.remove();
+      if (url) revokePhotoUrlIfUnused(url);
+    }
+  }
+
+  function openShowModal(mainText, subText, lang) {
+    const modal = $('showModal');
+    if (!modal) return;
+    $('showMain').textContent = mainText || '';
+    $('showSub').textContent = subText || '';
+    modal.dataset.lang = lang || (/[一-龥]/.test(mainText || '') ? 'zh-CN' : 'ko-KR');
+    modal.classList.add('open');
+  }
+
+  function makeTurn(who) {
+    const wrap = document.createElement('div');
+    wrap.className = 'turn ' + who;
+    const head = document.createElement('div');
+    head.className = 'who';
+    head.innerHTML = who === 'me'
+      ? '<span class="tag">나 · 한국어 → 中文</span>'
+      : '<span class="tag">상대 · 中文 → 한국어</span>';
+    const src = document.createElement('div');
+    src.className = 'bubble src';
+    const dst = document.createElement('div');
+    dst.className = 'bubble dst pending';
+    dst.textContent = '…';
+    const acts = document.createElement('div');
+    acts.className = 'turn-actions';
+    const bSpeak = document.createElement('button');
+    bSpeak.type = 'button';
+    bSpeak.textContent = '🔊 듣기';
+    bSpeak.addEventListener('click', () => {
+      const txt = dst.textContent && dst.textContent !== '…' ? dst.textContent : src.textContent;
+      if (txt) speak(txt, who === 'me' ? 'zh-CN' : 'ko-KR');
+    });
+    const bBig = document.createElement('button');
+    bBig.type = 'button';
+    bBig.textContent = '🖥️ 크게 보기';
+    bBig.addEventListener('click', () => {
+      const txt = dst.textContent && dst.textContent !== '…' ? dst.textContent : src.textContent;
+      if (txt) openShowModal(txt, src.textContent !== txt ? src.textContent : '', who === 'me' ? 'zh-CN' : 'ko-KR');
+    });
+    const bCopy = document.createElement('button');
+    bCopy.type = 'button';
+    bCopy.textContent = '복사';
+    bCopy.addEventListener('click', async () => {
+      const txt = [src.textContent, dst.textContent !== '…' ? dst.textContent : ''].filter(Boolean).join('\n');
+      const ok = await copyText(txt);
+      banner(ok ? '<b>복사했습니다.</b>' : '<b>복사할 수 없습니다.</b>', ok ? 'ok' : '');
+    });
+    acts.append(bSpeak, bBig, bCopy);
+    wrap.append(head, src, dst, acts);
+    return { wrap, src, dst };
+  }
+
+  function pushTurn(who, srcText, dstText) {
+    if (el.empty && el.empty.parentNode) el.empty.remove();
+    const t = makeTurn(who);
+    t.src.textContent = srcText || '';
+    t.dst.textContent = dstText || '…';
+    t.dst.classList.toggle('pending', !dstText);
+    el.log.appendChild(t.wrap);
+    trimLog();
+    state.stick = true;
+    scrollLog();
+    return t;
+  }
+
+  function beginTurn(who, langCode) {
+    const t = pushTurn(who, '', '');
+    state.current = { who, t, src: '', dst: '', sealed: false };
+    state.turns.push({ who, src: '', dst: '', at: Date.now(), lang: langCode || '' });
+    return state.current;
+  }
+
+  function startTurn(who, langCode) {
+    const cur = state.current;
+    if (cur && !cur.sealed) {
+      if (cur.who === who) return cur;
+      sealTurn();
+    }
+    return beginTurn(who, langCode);
+  }
+
+  function sendManual(text, prefix) {
+    if (!state.setupReady || !state.ws) {
+      banner('<b>통역을 먼저 시작해 주세요.</b> 연결된 상태에서만 문장을 보낼 수 있습니다.');
+      return false;
+    }
+    if (isTranslateModel()) {
+      banner('<b>문장 전송은 사용할 수 없습니다.</b> 전용 통역 모델은 음성 입력만 지원합니다.');
+      return false;
+    }
+    if (state.current && !state.current.sealed) sealTurn();
+    send(state.ws, { realtimeInput: { text: (prefix || '') + text } });
+    const who = cfg.mode === 'toKo' ? 'them' : 'me';
+    const cur = beginTurn(who, '');
+    cur.src = text;
+    cur.t.src.textContent = text;
+    cur.t.dst.textContent = '…';
+    cur.t.dst.classList.add('pending');
+    saveStore();
+    return true;
+  }
+
+  function cleanTranscriptNoise(text) {
+    return String(text || '')
+      .replace(/<noise>|<silence>|\[noise\]|\(noise\)|<unk>/gi, '')
+      .trim();
+  }
+
+  function hasKoreanOrChinese(s) {
+    return /[\uAC00-\uD7A3\u4E00-\u9FFF]/.test(String(s || ''));
+  }
+
+  function appendInput(text, langCode) {
+    const cleaned = cleanTranscriptNoise(text);
+    if (!cleaned) return;
+    const prevCur = state.current;
+    const activeTurnHasValidText = prevCur && !prevCur.sealed && hasKoreanOrChinese(prevCur.src);
+    if (!hasKoreanOrChinese(cleaned)) {
+      if (activeTurnHasValidText && /^[\s.,?!~。，？！、…]+$/.test(cleaned)) {
+        prevCur.src += cleaned;
+        prevCur.t.src.textContent = prevCur.src;
+        const rec = state.turns[state.turns.length - 1];
+        if (rec) rec.src = prevCur.src;
+        scrollLog();
+      }
+      return;
+    }
+    text = cleaned;
+    const lc = (langCode || '').toLowerCase();
+    const hasKo = /[\uAC00-\uD7A3]/.test(text);
+    const hasZh = /[\u4E00-\u9FFF]/.test(text);
+    if (cfg.mode === 'toZh' && hasZh && !hasKo) return;
+    if (cfg.mode === 'toKo' && hasKo && !hasZh) return;
+    let who;
+    if (cfg.mode === 'toZh') who = 'me';
+    else if (cfg.mode === 'toKo') who = 'them';
+    else if (lc.startsWith('ko')) who = 'me';
+    else if (lc.startsWith('zh') || lc === 'cmn' || lc === 'yue' || lc === 'wuu' || lc === 'nan') who = 'them';
+    else who = hasKo ? 'me' : 'them';
+    const cur = startTurn(who, langCode);
+    if (cur.src === '(음성 인식 중…)') cur.src = '';
+    if (cur.src && !/\s$/.test(cur.src) && !/^\s/.test(text) && who === 'me') {
+      cur.src += ' ' + text;
+    } else {
+      cur.src += text;
+    }
+    cur.t.src.textContent = cur.src;
+    const rec = state.turns[state.turns.length - 1];
+    if (rec) { rec.src = cur.src; rec.lang = langCode || rec.lang; }
+    scrollLog();
+  }
+
+  function inferWhoFromOutput(text) {
+    if (cfg.mode === 'toZh') return 'me';
+    if (cfg.mode === 'toKo') return 'them';
+    const hasKo = /[\uAC00-\uD7A3]/.test(text);
+    const hasZh = /[\u4E00-\u9FFF]/.test(text);
+    if (hasKo && !hasZh) return 'them';
+    if (hasZh && !hasKo) return 'me';
+    return 'them';
+  }
+
+  function appendOutput(text) {
+    const cleaned = cleanTranscriptNoise(text);
+    if (!cleaned) return;
+    text = cleaned;
+    let cur = state.current;
+    if (!cur || cur.sealed) {
+      if (!hasKoreanOrChinese(text)) return;
+      cur = beginTurn(inferWhoFromOutput(text), '');
+      cur.src = '(음성 인식 중…)';
+      cur.t.src.textContent = cur.src;
+    }
+    if (cur.dst && !/\s$/.test(cur.dst) && !/^\s/.test(text) && cur.who === 'them') {
+      cur.dst += ' ' + text;
+    } else {
+      cur.dst += text;
+    }
+    cur.t.dst.style.display = '';
+    cur.t.dst.textContent = cur.dst;
+    cur.t.dst.classList.remove('pending');
+    const rec = state.turns[state.turns.length - 1];
+    if (rec) rec.dst = cur.dst;
+    scrollLog();
+  }
+
+  async function translateFallbackForTurn(turnObj, recObj) {
+    const srcText = (turnObj && turnObj.src || '').trim();
+    const key = (cfg.key || '').trim();
+    if (!srcText || srcText === '(음성 인식 중…)' || !key || !hasKoreanOrChinese(srcText)) return;
+    const isKo = /[\uAC00-\uD7A3]/.test(srcText);
+    const target = cfg.mode === 'toZh' ? 'Simplified Chinese' : (cfg.mode === 'toKo' ? 'Korean' : (isKo ? 'Simplified Chinese' : 'Korean'));
+    const speakLang = target === 'Korean' ? 'ko-KR' : 'zh-CN';
+    turnObj.t.dst.style.display = '';
+    turnObj.t.dst.textContent = '번역 보완 중…';
+    turnObj.t.dst.classList.add('pending');
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 10000);
+      const models = await getAvailableGenModels(key);
+      const fbModel = models.find(m => /lite/i.test(m)) || models[0] || 'gemini-2.5-flash';
+      const res = await fetch(getApiHosts().apiBase + '/models/' + encodeURIComponent(fbModel) + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Translate ONLY into ' + target + '. Output only the translated sentence, nothing else: ' + srcText }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 512 }
+        })
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      const out = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
+        .map(p => p.text || '').join('').trim();
+      if (out) {
+        turnObj.dst = out;
+        turnObj.t.dst.textContent = out;
+        turnObj.t.dst.classList.remove('pending');
+        if (recObj) { recObj.dst = out; saveStore(); }
+        speak(out, speakLang);
+        scrollLog();
+        return;
+      }
+    } catch (_) {}
+    turnObj.t.dst.classList.remove('pending');
+    if (!turnObj.dst) {
+      turnObj.t.dst.textContent = '(번역 응답 없음)';
+    }
+  }
+
+  function isSameLanguageEcho(srcText, dstText) {
+    const s = String(srcText || '').trim();
+    const d = String(dstText || '').trim();
+    if (!s || !d) return false;
+    const sHasKo = /[\uAC00-\uD7A3]/.test(s);
+    const dHasKo = /[\uAC00-\uD7A3]/.test(d);
+    const sHasZh = /[\u4E00-\u9FFF]/.test(s);
+    const dHasZh = /[\u4E00-\u9FFF]/.test(d);
+    if (cfg.mode === 'toZh' && dHasKo && !dHasZh) return true;
+    if (cfg.mode === 'toKo' && dHasZh && !dHasKo) return true;
+    if (sHasKo && !sHasZh && dHasKo && !dHasZh) return true;
+    if (sHasZh && !sHasKo && dHasZh && !dHasKo) return true;
+    return false;
+  }
+
+  function sealTurn() {
+    const cur = state.current;
+    if (!cur) return;
+    cur.sealed = true;
+    const rec = state.turns[state.turns.length - 1];
+    if (cur.dst && isSameLanguageEcho(cur.src, cur.dst)) {
+      cur.dst = '';
+      if (rec) rec.dst = '';
+      flushPlayback();
+    }
+    if (!hasKoreanOrChinese(cur.src) && !hasKoreanOrChinese(cur.dst)) {
+      if (rec) state.turns.pop();
+      cur.t.wrap.remove();
+    } else if (rec && !rec.src && !rec.dst) {
+      state.turns.pop();
+      if (!cur.t.src.textContent) cur.t.wrap.remove();
+    } else if (!cur.dst && hasKoreanOrChinese(cur.src)) {
+      translateFallbackForTurn(cur, rec);
+    }
+    state.current = null;
+    if (state.turns.length > MAX_TURNS) state.turns.splice(0, state.turns.length - MAX_TURNS);
+    saveStore();
+    if ($('sheetHistory').classList.contains('open')) renderHistory();
+  }
+
+  function b64FromBytes(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(bin);
+  }
+
+  function encodeChunk(samples) {
+    const buf = new ArrayBuffer(samples.length * 2);
+    const view = new DataView(buf);
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(i * 2, s < 0 ? s * 32768 : s * 32767, true);
+    }
+    return b64FromBytes(new Uint8Array(buf));
+  }
+
+  function resampleTo16k(input, rate) {
+    if (rate === 16000) return input;
+    const ratio = rate / 16000;
+    const len = Math.max(1, Math.floor(input.length / ratio));
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(input.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+      let sum = 0;
+      for (let j = start; j < end; j++) sum += input[j];
+      out[i] = sum / (end - start);
+    }
+    return out;
+  }
+
+  function send(ws, obj) {
+    if (ws && ws.readyState === 1) {
+      try { ws.send(JSON.stringify(obj)); } catch (_) {}
+    }
+  }
+
+  function pumpAudio(ws) {
+    const need = Math.round(state.capRate * 0.04);
+    while (state.pending.length >= need) {
+      const slice = state.pending.splice(0, need);
+      const pcm = resampleTo16k(new Float32Array(slice), state.capRate);
+      const b64 = encodeChunk(pcm);
+      send(ws, { realtimeInput: { audio: { data: b64, mimeType: 'audio/pcm;rate=16000' } } });
+    }
+    if (state.pending.length > need * 12) state.pending.length = 0;
+  }
+
+  function startCapture() {
+    if (state.node || !state.ctxIn || !state.stream) return;
+    const ctx = state.ctxIn;
+    state.capRate = ctx.sampleRate;
+    const src = ctx.createMediaStreamSource(state.stream);
+    const node = ctx.createScriptProcessor(1024, 1, 1);
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    state.meterData = new Uint8Array(analyser.fftSize);
+    state.analyser = analyser;
+    state.srcNode = src;
+
+    let silenceHold = 0;
+    node.onaudioprocess = e => {
+      if (!state.running || !state.setupReady || !state.ws || state.ws.readyState !== 1) return;
+      const input = e.inputBuffer.getChannelData(0);
+
+      if (state.photoBusy || (cfg.halfDuplex && (state.isPlayingAudio || state.isSpeaking))) {
+        for (let i = 0; i < input.length; i++) state.pending.push(0);
+        pumpAudio(state.ws);
+        el.meter.style.width = '0%';
+        return;
+      }
+
+      let sq = 0;
+      for (let i = 0; i < input.length; i++) sq += input[i] * input[i];
+      const rms = Math.sqrt(sq / input.length);
+      const level = Math.min(100, Math.round(rms * 240));
+      el.meter.style.width = level + '%';
+
+      const gate = cfg.noisyEnv ? 0.022 : 0.008;
+      if (rms > gate) {
+        silenceHold = 8;
+      } else if (silenceHold > 0) {
+        silenceHold--;
+      }
+
+      if (silenceHold > 0) {
+        for (let i = 0; i < input.length; i++) state.pending.push(input[i]);
+      } else {
+        for (let i = 0; i < input.length; i++) state.pending.push(0);
+      }
+      pumpAudio(state.ws);
+    };
+    src.connect(analyser);
+    analyser.connect(node);
+    node.connect(gain);
+    gain.connect(ctx.destination);
+    state.node = node; state.gain = gain;
+  }
+
+  function stopCapture() {
+    try { if (state.node) state.node.onaudioprocess = null; } catch (_) {}
+    try { if (state.node) state.node.disconnect(); } catch (_) {}
+    try { if (state.gain) state.gain.disconnect(); } catch (_) {}
+    try { if (state.analyser) state.analyser.disconnect(); } catch (_) {}
+    try { if (state.srcNode) state.srcNode.disconnect(); } catch (_) {}
+    state.node = state.gain = state.analyser = state.srcNode = null;
+    state.pending.length = 0;
+    el.meter.style.width = '0%';
+  }
+
+  function playPCM(base64) {
+    const ctx = state.ctxOut;
+    if (!ctx || !base64) return;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume().catch(() => {});
+    }
+    let bytes;
+    try {
+      const raw = atob(base64);
+      bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    } catch (_) { return; }
+    const count = Math.floor(bytes.length / 2);
+    if (!count) return;
+
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const buf = ctx.createBuffer(1, count, 24000);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < count; i++) data[i] = view.getInt16(i * 2, true) / 32768;
+
+    const node = ctx.createBufferSource();
+    node.buffer = buf;
+    node.connect(state.outGain || ctx.destination);
+
+    const now = ctx.currentTime;
+    if (!Number.isFinite(state.nextPlay) || state.nextPlay < now || (state.nextPlay - now) > 0.35) {
+      state.nextPlay = now + 0.02;
+    }
+    node.start(state.nextPlay);
+    state.nextPlay += buf.duration;
+    state.sources.add(node);
+    state.isPlayingAudio = true;
+    node.onended = () => {
+      state.sources.delete(node);
+      if (state.sources.size === 0) {
+        clearTimeout(state.echoTailTimer);
+        state.echoTailTimer = setTimeout(() => {
+          if (state.sources.size === 0) state.isPlayingAudio = false;
+        }, 160);
+      }
+    };
+  }
+
+  function flushPlayback() {
+    clearTimeout(state.echoTailTimer);
+    state.pendingPcmQueue = [];
+    state.sources.forEach(n => { try { n.stop(); } catch (_) {} });
+    state.sources.clear();
+    state.isPlayingAudio = false;
+    state.nextPlay = state.ctxOut ? state.ctxOut.currentTime : 0;
+  }
+
+  function modeTarget() {
+    if (cfg.mode === 'toZh') return 'zh-Hans';
+    if (cfg.mode === 'toKo') return 'ko';
+    return null;
+  }
+
+  function isTranslateModel() { return String(cfg.model).includes('translate'); }
+
+  function glossaryTerms() {
+    const userTerms = (cfg.glossary || []).filter(Boolean);
+    const merged = [];
+    const seen = new Set();
+    for (const t of [...userTerms, ...COMMON_GENERAL_TERMS]) {
+      const k = t.toLowerCase();
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push(t);
+      }
+      if (merged.length >= 100) break;
+    }
+    return merged;
+  }
+
+  function paceRule() {
+    if (cfg.pace === 'verySlow') {
+      return ' Speak VERY SLOWLY and clearly with deliberate pauses between words and clauses, especially in Chinese, so elderly listeners and non-native ears can catch every syllable easily.';
+    }
+    if (cfg.pace === 'normal') {
+      return ' Speak at a natural, brisk, clear pace.';
+    }
+    return ' Speak SLOWLY and enunciate clearly, especially when speaking Chinese, avoiding rushed or fast delivery.';
+  }
+
+  function directionInstruction() {
+    const terms = glossaryTerms();
+    const g = terms.length ? ' Common & business vocabulary (recognize fast and translate accurately): ' + terms.slice(0, 60).join(', ') + '.' : '';
+    const baseRule = ' CRITICAL RULE: You are strictly a real-time speech translator for daily conversation, travel, dining, taxi, shopping, and business. For EVERY single spoken phrase, you MUST ALWAYS output both spoken audio AND text translation in the target language—never stay silent and never skip a turn. Never reply to questions, never answer, never comment, and NEVER output the same language as the spoken input (no Korean-to-Korean echo, no Chinese-to-Chinese echo).' + paceRule();
+    if (cfg.mode === 'toZh') {
+      return 'The speaker speaks Korean. Translate EVERY Korean phrase into Simplified Chinese ONLY. Output MUST contain Chinese characters and MUST NOT be Korean.' + baseRule + g;
+    }
+    if (cfg.mode === 'toKo') {
+      return 'The speaker speaks Chinese (Mandarin, Shandong, Dongbei, or other dialects). Translate EVERY Chinese phrase into Korean ONLY. Output MUST be in Korean Hangul and MUST NOT repeat Chinese.' + baseRule + g;
+    }
+    return 'Auto translation between Korean and Chinese (including dialects). Treat EVERY new utterance independently: if the speaker uses Korean, ALWAYS output Simplified Chinese ONLY (never Korean). If the speaker uses Chinese or any Chinese dialect, ALWAYS output Korean ONLY (never Chinese)—even if your previous turn was in Chinese, do NOT continue a Chinese conversation. Never echo or repeat in the source language.' + baseRule + g;
+  }
+
+  function translationInstruction() {
+    const terms = glossaryTerms();
+    const p = paceRule();
+    if (!terms.length) return p.trim();
+    return 'Keep these common and business terms consistent and accurate: ' + terms.slice(0, 60).join(', ') + '.' + p;
+  }
+
+  function buildSetup(resumeHandle) {
+    const base = {
+      model: 'models/' + cfg.model,
+      generationConfig: { responseModalities: ['AUDIO'] }
+    };
+    const terms = glossaryTerms();
+
+    if (cfg.voice && !isTranslateModel()) {
+      base.generationConfig.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } };
+    }
+
+    base.sessionResumption = resumeHandle ? { handle: resumeHandle } : {};
+    base.contextWindowCompression = { slidingWindow: { targetTokens: 8000 } };
+    base.outputAudioTranscription = {};
+
+    const inputTranscription = {};
+    if (terms.length && !state.vocabDropped) inputTranscription.customVocabulary = terms;
+    if (cfg.mode === 'toZh') inputTranscription.languageCodes = ['ko'];
+    else if (cfg.mode === 'toKo') inputTranscription.languageCodes = ['zh'];
+    base.inputAudioTranscription = inputTranscription;
+
+    if (isTranslateModel()) {
+      const target = modeTarget() || 'zh-Hans';
+      base.generationConfig.translationConfig = { targetLanguageCode: target, echoTargetLanguage: false };
+      const ti = translationInstruction();
+      if (ti) base.systemInstruction = { parts: [{ text: ti }] };
+      base.realtimeInputConfig = {
+        automaticActivityDetection: { silenceDurationMs: Number(cfg.pause) || 320, prefixPaddingMs: 220 }
+      };
+    } else {
+      base.systemInstruction = { parts: [{ text: directionInstruction() }] };
+      base.realtimeInputConfig = {
+        automaticActivityDetection: {
+          silenceDurationMs: Number(cfg.pause) || 320,
+          prefixPaddingMs: 220,
+          startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+          endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH'
+        },
+        activityHandling: 'START_OF_ACTIVITY_INTERRUPTS'
+      };
+    }
+    return { setup: base };
+  }
+
+  async function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!state.ctxOut) {
+      state.ctxOut = new Ctx({ latencyHint: 'interactive' });
+      state.outGain = state.ctxOut.createGain();
+      state.outGain.gain.value = (cfg.volume == null ? 100 : Number(cfg.volume)) / 100;
+      state.outGain.connect(state.ctxOut.destination);
+    }
+    if (state.ctxOut.state !== 'running') {
+      await state.ctxOut.resume().catch(() => {});
+    }
+    try {
+      const unlockBuf = state.ctxOut.createBuffer(1, 1, 24000);
+      const unlockNode = state.ctxOut.createBufferSource();
+      unlockNode.buffer = unlockBuf;
+      unlockNode.connect(state.outGain);
+      unlockNode.start(0);
+    } catch (_) {}
+
+    const alive = state.stream && state.stream.getAudioTracks().some(t => t.readyState === 'live');
+    if (!alive) {
+      if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+      const base = {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      };
+      const want = cfg.micId ? Object.assign({ deviceId: { exact: cfg.micId } }, base) : base;
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia({ audio: want });
+      } catch (err) {
+        if (cfg.micId) {
+          cfg.micId = '';
+          saveStore();
+          if (el.mic) el.mic.value = '';
+          banner('<b>선택한 마이크를 열 수 없습니다.</b> 기본 마이크로 다시 시도합니다.');
+          state.stream = await navigator.mediaDevices.getUserMedia({ audio: base });
+        } else { throw err; }
+      }
+      state.stream.getAudioTracks().forEach(track => {
+        track.onended = () => {
+          if (state.running && !state.stopping) {
+            scheduleReconnect('마이크 재연결', 400);
+          }
+        };
+      });
+    }
+    if (!state.ctxIn) {
+      try { state.ctxIn = new Ctx({ sampleRate: 16000, latencyHint: 'interactive' }); }
+      catch (_) { state.ctxIn = new Ctx({ latencyHint: 'interactive' }); }
+      if (state.ctxIn.state !== 'running') await state.ctxIn.resume().catch(() => {});
+    }
+  }
+
+  function startWatchdog() {
+    clearInterval(state.watchdogTimer);
+    state.lastActivityAt = Date.now();
+    state.watchdogTimer = setInterval(() => {
+      if (!state.running || state.stopping) return;
+      if (state.ctxIn && state.ctxIn.state === 'suspended') state.ctxIn.resume().catch(() => {});
+      if (state.ctxOut && state.ctxOut.state === 'suspended') state.ctxOut.resume().catch(() => {});
+      if (state.setupReady && (!state.ws || state.ws.readyState > 1)) {
+        state.setupReady = false;
+        scheduleReconnect('연결 복구', 350);
+      }
+    }, 3000);
+  }
+
+  function connect() {
+    const key = (cfg.key || '').trim();
+    if (!key) {
+      state.running = false;
+      state.connecting = false;
+      setToggle(false);
+      setStatus('', '대기');
+      openSheet('settings');
+      banner('<b>API 키가 필요합니다.</b> 설정에서 Google AI Studio 키를 입력해 주세요.');
+      return;
+    }
+    state.connecting = true;
+    state.setupReady = false;
+    state.goAway = false;
+    setStatus('warn', state.retries ? '재연결 중' : '연결 중');
+    setToggle(true);
+    el.toggle.disabled = false;
+
+    let ws;
+    try {
+      ws = new WebSocket(getApiHosts().wsBase + '?key=' + encodeURIComponent(key));
+    } catch (err) {
+      fail('연결을 만들 수 없습니다', err.message);
+      return;
+    }
+    ws.binaryType = 'arraybuffer';
+    state.ws = ws;
+    ws.onopen = () => {
+      send(ws, buildSetup(state.handle));
+      clearTimeout(state.connectTimer);
+      state.connectTimer = setTimeout(() => {
+        if (ws === state.ws && !state.setupReady && state.running) {
+          try { ws.close(); } catch (_) {}
+          scheduleReconnect('응답 지연', 500);
+        }
+      }, 15000);
+    };
+    ws.onmessage = async ev => {
+      state.lastActivityAt = Date.now();
+      let text;
+      if (typeof ev.data === 'string') text = ev.data;
+      else if (ev.data instanceof ArrayBuffer) text = new TextDecoder().decode(ev.data);
+      else if (ev.data && ev.data.text) text = await ev.data.text();
+      else return;
+      let msg;
+      try { msg = JSON.parse(text); } catch (_) { return; }
+      handleMessage(msg);
+    };
+    ws.onerror = () => {
+      if (!state.running) return;
+      banner('<b>연결 불안정</b> 네트워크 상태를 확인하고 있습니다.');
+    };
+    ws.onclose = ev => {
+      clearTimeout(state.connectTimer);
+      if (ws !== state.ws) return;
+      state.setupReady = false;
+      stopCapture();
+      if (!state.running || state.stopping) return;
+      if (state.goAway) scheduleReconnect('세션 전환', 300);
+      else scheduleReconnect(ev && ev.code === 1000 ? '세션 갱신' : '연결 끊김');
+    };
+  }
+
+  function scheduleReconnect(reason, fixedWait) {
+    if (!state.running || state.stopping) return;
+    state.retries += 1;
+    if (state.retries > 8) {
+      fail('연결이 반복해서 끊깁니다', '네트워크를 확인한 뒤 다시 시작해 주세요.');
+      return;
+    }
+    const wait = fixedWait || Math.min(6000, 500 * Math.pow(1.6, state.retries));
+    setStatus('warn', reason + ' · ' + Math.max(1, Math.round(wait / 1000)) + '초 후 재연결');
+    banner('<b>' + reason + '</b> 자동으로 다시 연결합니다 (' + state.retries + '/8).' + (state.handle ? ' 대화 맥락은 이어집니다.' : ''));
+    clearTimeout(state.retryTimer);
+    state.retryTimer = setTimeout(async () => {
+      if (!state.running) return;
+      el.toggle.disabled = false;
+      try { await ensureAudio(); } catch (_) {}
+      connect();
+    }, wait);
+  }
+
+  function handleMessage(msg) {
+    if (msg.setupComplete) {
+      clearTimeout(state.connectTimer);
+      state.setupReady = true;
+      state.retries = 0;
+      state.connecting = false;
+      el.toggle.disabled = false;
+      if (state.pendingNotice) {
+        banner(state.pendingNotice);
+        state.pendingNotice = '';
+      } else {
+        banner('');
+      }
+      setStatus('live', '통역 중');
+      if (!state.startedAt) startClock();
+      startCapture();
+      startWatchdog();
+      return;
+    }
+    if (msg.sessionResumptionUpdate) {
+      const u = msg.sessionResumptionUpdate;
+      if (u.resumable && u.newHandle) state.handle = u.newHandle;
+    }
+    if (msg.goAway) {
+      state.goAway = true;
+      setStatus('warn', '세션 전환');
+      banner('<b>세션 전환</b> 새 세션으로 자동 재연결합니다. 대화 맥락은 이어집니다.');
+    }
+    if (msg.error) {
+      const m = (msg.error && msg.error.message) || '알 수 없는 오류';
+      if (retryWithoutVocab(m) || retryWithFallbackModel(m)) return;
+      fail('API 오류', m);
+      return;
+    }
+    const sc = msg.serverContent;
+    if (!sc) return;
+
+    if (sc.interrupted) {
+      flushPlayback();
+      state.pendingPcmQueue = [];
+    }
+    if (!Array.isArray(state.pendingPcmQueue)) state.pendingPcmQueue = [];
+    if (sc.inputTranscription && sc.inputTranscription.text) {
+      appendInput(sc.inputTranscription.text, sc.inputTranscription.languageCode);
+    }
+    if (sc.outputTranscription && sc.outputTranscription.text) {
+      appendOutput(sc.outputTranscription.text);
+    }
+    const cur = state.current;
+    const isEcho = cur && cur.dst && isSameLanguageEcho(cur.src, cur.dst);
+
+    const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+    for (const part of parts) {
+      const inline = part.inlineData;
+      if (inline && inline.data && String(inline.mimeType || 'audio/pcm').indexOf('audio/pcm') === 0) {
+        if (isEcho) {
+          flushPlayback();
+        } else {
+          playPCM(inline.data);
+        }
+      }
+    }
+    if (sc.turnComplete) {
+      state.pendingPcmQueue = [];
+      sealTurn();
+    }
+  }
+
+  function reconnectSoon(ms) {
+    clearTimeout(state.retryTimer);
+    state.retryTimer = setTimeout(() => {
+      if (!state.running) return;
+      el.toggle.disabled = false;
+      connect();
+    }, ms);
+  }
+
+  function retryWithoutVocab(msg) {
+    const low = String(msg).toLowerCase();
+    const looksArgument = low.indexOf('invalid_argument') !== -1 || low.indexOf('invalid argument') !== -1 || low.indexOf('unknown field') !== -1 || low.indexOf('customvocabulary') !== -1;
+    if (!looksArgument || state.vocabDropped) return false;
+    if (!glossaryTerms().length) return false;
+    state.vocabDropped = true;
+    state.pendingNotice = '<b>기본 인식으로 연결했습니다.</b> 이 모델은 별도 용어 사전을 받지 않아 표준 인식으로 통역합니다.';
+    reconnectSoon(350);
+    return true;
+  }
+
+  function retryWithFallbackModel(msg) {
+    const low = String(msg).toLowerCase();
+    const notFound = low.indexOf('not found') !== -1 || low.indexOf('not_found') !== -1 || low.indexOf('does not support') !== -1 || low.indexOf('unsupported') !== -1;
+    if (!notFound) return false;
+    const next = FALLBACK_CHAIN.find(m => m !== cfg.model);
+    if (!next) return false;
+    cfg.model = next;
+    syncModelSelect();
+    updateModeAvailability();
+    saveStore();
+    state.pendingNotice = '<b>모델을 ' + next + '로 바꿨습니다.</b> 이 키에서 앞의 모델을 쓸 수 없어 자동으로 대체했습니다.';
+    reconnectSoon(350);
+    return true;
+  }
+
+  function fail(title, detail) {
+    const map = {
+      'api key not valid': 'API 키가 올바르지 않습니다.',
+      'api key expired': 'API 키가 만료되었습니다. 새 키를 발급해 주세요.',
+      'permission_denied': '이 키에는 Live API 권한이 없습니다.',
+      'resource_exhausted': '사용 한도를 초과했습니다. 잠시 후 다시 시도하세요.',
+      'quota': '사용 한도를 초과했습니다.',
+      'resource exhausted': '사용 한도를 초과했습니다. 잠시 후 다시 시도하세요.',
+      'deadline': '응답이 지연되어 연결을 다시 시도합니다.',
+      'invalid_argument': '설정 값이 올바르지 않습니다. 용어·모델 설정을 확인해 주세요.',
+      'not found': '선택한 모델을 이 키로 사용할 수 없습니다. 다른 모델로 바꿔 보세요.',
+      'unsupported': '이 모델은 해당 설정을 지원하지 않습니다. 모델을 바꿔 보세요.'
+    };
+    let hint = '';
+    const d = String(detail || '');
+    const low = d.toLowerCase();
+    for (const k in map) { if (low.indexOf(k) !== -1) { hint = map[k]; break; } }
+    const shown = escapeHtml(hint || d.slice(0, 180));
+    if (window.console) console.warn('[interpreter] ' + title, d);
+    stopTranslation('', '');
+    banner('<b>' + title + '</b> ' + (shown || '다시 시도해 주세요.'));
+  }
+
+  function stopTranslation(title, detail) {
+    state.stopping = true;
+    state.running = false;
+    state.connecting = false;
+    state.setupReady = false;
+    state.goAway = false;
+    clearTimeout(state.retryTimer);
+    clearTimeout(state.connectTimer);
+    clearTimeout(state.echoTailTimer);
+    clearInterval(state.watchdogTimer);
+
+    setToggle(false);
+    el.toggle.disabled = false;
+    setStatus('', '대기');
+    stopClock();
+
+    try {
+      if (state.ws && state.ws.readyState === 1) {
+        try { state.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch (_) {}
+      }
+      const old = state.ws;
+      state.ws = null;
+      if (old) {
+        try { old.onopen = old.onmessage = old.onerror = old.onclose = null; } catch (_) {}
+        try { old.close(); } catch (_) {}
+      }
+      stopCapture();
+      if (state.stream) {
+        try { state.stream.getTracks().forEach(t => { try { t.onended = null; t.stop(); } catch (_) {} }); } catch (_) {}
+        state.stream = null;
+      }
+      try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (_) {}
+      state.isSpeaking = false;
+      flushPlayback();
+      if (state.ctxIn) { const c = state.ctxIn; state.ctxIn = null; try { c.close().catch(() => {}); } catch (_) {} }
+      if (state.ctxOut) { const c = state.ctxOut; state.ctxOut = null; try { c.close().catch(() => {}); } catch (_) {} }
+      if (state.wakeLock) { try { state.wakeLock.release(); } catch (_) {} state.wakeLock = null; }
+      try { sealTurn(); } catch (_) {}
+    } finally {
+      if (title) banner('<b>' + title + '</b> ' + escapeHtml(detail || ''));
+      state.retries = 0;
+      state.handle = null;
+      state.vocabDropped = false;
+      state.stopping = false;
+    }
+  }
+
+  function resetSafariZoom() {
+    try {
+      if (window.visualViewport && window.visualViewport.scale > 1.02) {
+        document.body.style.zoom = '1';
+      }
+      window.scrollTo(0, 0);
+    } catch (_) {}
+  }
+
+  async function startTranslation() {
+    resetSafariZoom();
+    if (state.running) return;
+    state.running = true;
+    state.stopping = false;
+    state.retries = 0;
+    state.handle = null;
+    state.goAway = false;
+    banner('');
+    el.toggle.disabled = false;
+    setStatus('warn', '준비 중');
+    setToggle(true);
+    try {
+      await ensureAudio();
+    } catch (err) {
+      state.running = false;
+      const name = (err && err.name) || '';
+      let msg = '브라우저 설정에서 마이크 권한을 허용해 주세요. HTTPS 또는 localhost에서만 동작합니다.';
+      if (name === 'NotAllowedError') msg = '마이크 권한이 거부되었습니다. 주소창의 권한 설정에서 마이크를 허용해 주세요.';
+      else if (name === 'NotFoundError') msg = '사용할 수 있는 마이크를 찾지 못했습니다. 기기 마이크 연결을 확인해 주세요.';
+      else if (name === 'NotReadableError') msg = '다른 앱이 마이크를 사용 중입니다. 통화·녹음 앱을 종료한 뒤 다시 시도해 주세요.';
+      fail('마이크를 열 수 없습니다', msg);
+      return;
+    }
+    try {
+      if ('wakeLock' in navigator) {
+        state.wakeLock = await navigator.wakeLock.request('screen').catch(() => null);
+      }
+    } catch (_) {}
+    connect();
+  }
+
+  async function restartSession() {
+    if (!state.running) return;
+    stopTranslation('', '');
+    await new Promise(r => setTimeout(r, 150));
+    startTranslation();
+  }
+
+  async function restartForConfig(notice) {
+    if (!state.running) {
+      banner('<b>' + notice + '</b> 시작을 누르면 적용됩니다.');
+      return;
+    }
+    state.pendingNotice = '<b>' + notice + '</b> 새 설정으로 세션을 다시 연결했습니다.';
+    await restartSession();
+  }
+
+  function openSheet(name) {
+    const map = { settings: 'sheetSettings', type: 'sheetType', history: 'sheetHistory', photo: 'sheetPhoto', map: 'sheetMap', vpn: 'sheetVpn', paytrip: 'sheetPayTrip', ai: 'sheetAi' };
+    const node = $(map[name]);
+    if (!node) return;
+    node.classList.add('open');
+    if (name === 'history') renderHistory();
+    const first = node.querySelector('input:not([type="file"]):not([type="checkbox"]), textarea, button');
+    if (first && name !== 'history') setTimeout(() => first.focus(), 60);
+    if (name === 'settings') { fillMics(); updateGlossaryCount(); }
+    if (name === 'photo') {
+      if (state.photo.b64) {
+        el.photoPreview.src = state.photo.url;
+        el.photoPreviewWrap.hidden = false;
+        el.photoPick.hidden = true;
+        el.btnPhotoSend.disabled = false;
+      } else {
+        resetPhotoPick();
+      }
+    }
+  }
+  function closeSheet(name) {
+    const map = { settings: 'sheetSettings', type: 'sheetType', history: 'sheetHistory', photo: 'sheetPhoto', map: 'sheetMap', vpn: 'sheetVpn', paytrip: 'sheetPayTrip', ai: 'sheetAi' };
+    const node = $(map[name]);
+    if (node) node.classList.remove('open');
+  }
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.addEventListener('click', () => closeSheet(b.getAttribute('data-close')));
+  });
+  document.querySelectorAll('.sheet').forEach(s => {
+    s.addEventListener('click', e => { if (e.target === s) s.classList.remove('open'); });
+  });
+  $('btnCloseShow').addEventListener('click', () => $('showModal').classList.remove('open'));
+  $('btnShowSpeak').addEventListener('click', () => {
+    const m = $('showModal');
+    speak($('showMain').textContent, m.dataset.lang || 'zh-CN');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    $('showModal').classList.remove('open');
+    document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open'));
+  });
+
+  function syncModelSelect() {
+    const known = KNOWN_MODELS.indexOf(cfg.model) !== -1;
+    el.model.value = known ? cfg.model : '__custom';
+    if (el.modelCustom) {
+      el.modelCustom.hidden = known;
+      el.modelCustom.value = known ? '' : cfg.model;
+    }
+  }
+
+  function syncForm() {
+    el.apiKey.value = cfg.key || '';
+    if (el.proxyHost) el.proxyHost.value = cfg.proxyHost || '';
+    syncModelSelect();
+    if (el.pace) el.pace.value = cfg.pace || 'slow';
+    el.voice.value = cfg.voice;
+    el.pause.value = String(cfg.pause);
+    el.glossary.value = (cfg.glossary || []).join('\n');
+    el.phrases.value = (cfg.phrases || []).join('\n');
+    el.volume.value = String(cfg.volume == null ? 100 : cfg.volume);
+    if (el.volumeHint) el.volumeHint.textContent = (cfg.volume == null ? 100 : cfg.volume) + '%';
+    if (el.mic) el.mic.value = cfg.micId || '';
+    if (el.halfDuplex) el.halfDuplex.checked = cfg.halfDuplex !== false;
+    if (el.noisyEnv) el.noisyEnv.checked = Boolean(cfg.noisyEnv);
+    [...el.modeSeg.children].forEach(b => b.classList.toggle('on', b.dataset.mode === cfg.mode));
+    document.querySelectorAll('#tripChecklist input[data-chk]').forEach(box => {
+      box.checked = Boolean(cfg.checklist && cfg.checklist[box.dataset.chk]);
+    });
+    updateGlossaryCount();
+    updateModeAvailability();
+  }
+
+  function updateModeAvailability() {
+    const auto = el.modeSeg.querySelector('[data-mode="auto"]');
+    const translate = isTranslateModel();
+    auto.disabled = translate;
+    auto.style.opacity = translate ? '0.4' : '1';
+    if (translate && cfg.mode === 'auto') {
+      cfg.mode = 'toZh';
+      [...el.modeSeg.children].forEach(b => b.classList.toggle('on', b.dataset.mode === cfg.mode));
+    }
+    el.modelHint.textContent = translate
+      ? '전용 통역 모델은 한 방향씩 동작하고 음성만 받습니다.'
+      : 'Gemini 2.5 Flash Live가 가장 안정적이며, 더 빠른 응답이 필요하면 3.1 Flash Live를 선택하세요.';
+    el.chips.querySelectorAll('.chip').forEach(c => { c.disabled = translate; });
+    const typeBtn = $('btnType');
+    if (typeBtn) { typeBtn.disabled = translate; typeBtn.style.opacity = translate ? '0.45' : '1'; }
+  }
+
+  function manualPrefix() {
+    if (cfg.mode === 'toKo') return 'Translate this Chinese sentence to Korean ONLY. Speak only Korean: ';
+    return 'Translate this Korean sentence to Mandarin Chinese ONLY. Speak only Chinese: ';
+  }
+
+  el.modeSeg.addEventListener('click', async e => {
+    const b = e.target.closest('button[data-mode]');
+    if (!b || b.disabled) return;
+    const changed = cfg.mode !== b.dataset.mode;
+    cfg.mode = b.dataset.mode;
+    [...el.modeSeg.children].forEach(x => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+    });
+    syncDirButton();
+    saveStore();
+    if (changed) await restartForConfig('통역 방향을 바꿨습니다.');
+  });
+
+  el.model.addEventListener('change', async () => {
+    const v = el.model.value;
+    if (v === '__custom') {
+      el.modelCustom.hidden = false;
+      el.modelCustom.focus();
+      return;
+    }
+    el.modelCustom.hidden = true;
+    if (v === cfg.model) return;
+    cfg.model = v;
+    updateModeAvailability();
+    saveStore();
+    await restartForConfig('모델을 바꿨습니다.');
+  });
+  el.modelCustom.addEventListener('change', async () => {
+    const v = el.modelCustom.value.trim();
+    if (!v || v === cfg.model) return;
+    cfg.model = v;
+    updateModeAvailability();
+    saveStore();
+    await restartForConfig('모델을 바꿨습니다.');
+  });
+
+  el.volume.addEventListener('input', () => {
+    cfg.volume = Number(el.volume.value);
+    applyVolume();
+  });
+  el.volume.addEventListener('change', () => { applyVolume(); saveStore(); });
+  if (el.pace) {
+    el.pace.addEventListener('change', async () => {
+      if (el.pace.value === cfg.pace) return;
+      cfg.pace = el.pace.value;
+      saveStore();
+      await restartForConfig('말하기 속도를 바꿨습니다.');
+    });
+  }
+  el.voice.addEventListener('change', async () => {
+    if (el.voice.value === cfg.voice) return;
+    cfg.voice = el.voice.value;
+    saveStore();
+    await restartForConfig('목소리를 바꿨습니다.');
+  });
+  el.pause.addEventListener('change', async () => {
+    const v = Number(el.pause.value) || 320;
+    if (v === cfg.pause) return;
+    cfg.pause = v;
+    saveStore();
+    await restartForConfig('말 끝 감지 시간을 바꿨습니다.');
+  });
+  el.glossary.addEventListener('input', updateGlossaryCount);
+  el.halfDuplex.addEventListener('change', () => { cfg.halfDuplex = el.halfDuplex.checked; saveStore(); });
+  if (el.noisyEnv) el.noisyEnv.addEventListener('change', () => { cfg.noisyEnv = el.noisyEnv.checked; saveStore(); });
+
+  $('btnSaveSettings').addEventListener('click', () => {
+    cfg.key = el.apiKey.value.trim();
+    if (el.proxyHost) {
+      cfg.proxyHost = el.proxyHost.value.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      el.proxyHost.value = cfg.proxyHost;
+    }
+    if (el.model.value !== '__custom') cfg.model = el.model.value;
+    else if (el.modelCustom.value.trim()) cfg.model = el.modelCustom.value.trim();
+    cfg.pace = el.pace ? el.pace.value : 'slow';
+    cfg.voice = el.voice.value;
+    cfg.pause = Number(el.pause.value) || 320;
+    cfg.glossary = splitLines(el.glossary.value).slice(0, 50);
+    cfg.phrases = splitLines(el.phrases.value).slice(0, 8);
+    cfg.micId = el.mic ? el.mic.value : '';
+    cfg.volume = Number(el.volume.value);
+    cfg.halfDuplex = el.halfDuplex ? el.halfDuplex.checked : true;
+    cfg.noisyEnv = el.noisyEnv ? el.noisyEnv.checked : false;
+    applyVolume();
+    renderChips();
+    updateModeAvailability();
+    saveStore();
+    closeSheet('settings');
+    setStatus('', '대기');
+    banner('');
+  });
+  $('btnForgetKey').addEventListener('click', () => {
+    cfg.key = '';
+    el.apiKey.value = '';
+    storeDel(STORE); storeDel('site_interpreter_v2'); storeDel('gemini_fast_key'); storeDel('gemini_live_key');
+    banner('<b>키를 삭제했습니다.</b> 새 키를 입력해 주세요.');
+  });
+
+  function sendTypedText() {
+    const text = el.typeInput.value.trim();
+    if (!text) return;
+    if (!sendManual(text, manualPrefix())) { closeSheet('type'); return; }
+    el.typeInput.value = '';
+    closeSheet('type');
+  }
+  $('btnSendText').addEventListener('click', sendTypedText);
+  el.typeInput.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); sendTypedText(); }
+  });
+
+  /* ---------------- 사진 번역 ---------------- */
+
+  const KIND_LABEL = {
+    menu: '메뉴', sign: '표지판', label: '라벨', document: '문서',
+    product: '제품', place: '장소', other: '사진'
+  };
+
+  const PHOTO_SCHEMA = {
+    type: 'object',
+    properties: {
+      kind: { type: 'string' },
+      sourceLanguage: { type: 'string' },
+      targetLanguage: { type: 'string' },
+      original: { type: 'string' },
+      translation: { type: 'string' },
+      interpretation: { type: 'string' },
+      warnings: { type: 'array', items: { type: 'string' } }
+    },
+    required: ['original', 'translation', 'interpretation']
+  };
+
+  function photoStatus(text) {
+    if (el.photoStatus) el.photoStatus.textContent = text || '';
+  }
+
+  function revokePhotoUrlIfUnused(url) {
+    if (!url || url.indexOf('blob:') !== 0 || url === state.photo.url) return;
+    const stillShown = Array.from(el.log.querySelectorAll('img.thumb')).some(img => img.src === url);
+    if (!stillShown) { try { URL.revokeObjectURL(url); } catch (_) {} }
+  }
+
+  function resetPhotoPick() {
+    const oldUrl = state.photo.url;
+    state.photo = { b64: '', mime: 'image/jpeg', url: '', name: '' };
+    revokePhotoUrlIfUnused(oldUrl);
+    if (el.photoPreview) el.photoPreview.removeAttribute('src');
+    el.photoPreviewWrap.hidden = true;
+    el.photoPick.hidden = false;
+    el.btnPhotoSend.disabled = true;
+    if (el.photoQuestion) el.photoQuestion.value = '';
+    photoStatus('');
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const value = String(reader.result || '');
+        const comma = value.indexOf(',');
+        if (comma < 0) return reject(new Error('사진 변환에 실패했습니다.'));
+        resolve(value.slice(comma + 1));
+      };
+      reader.onerror = () => reject(new Error('사진 데이터를 읽을 수 없습니다.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function shrinkImage(file) {
+    if (!file || !file.type || !/^image\//i.test(file.type)) throw new Error('이미지 파일만 사용할 수 있습니다.');
+    if (file.size > 30 * 1024 * 1024) throw new Error('사진 용량이 너무 큽니다. 30MB 이하의 사진을 선택해 주세요.');
+    const sourceUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('사진을 읽을 수 없습니다.'));
+        image.src = sourceUrl;
+      });
+      const maxSide = 1100;
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1));
+      const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+      const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) throw new Error('사진 변환 기능을 사용할 수 없습니다.');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error('사진 압축에 실패했습니다.')), 'image/jpeg', 0.76);
+      });
+      const b64 = await blobToBase64(blob);
+      const previewUrl = URL.createObjectURL(blob);
+      return { b64, mime: 'image/jpeg', url: previewUrl, size: blob.size };
+    } finally {
+      try { URL.revokeObjectURL(sourceUrl); } catch (_) {}
+    }
+  }
+
+  async function loadImageFile(file) {
+    if (!file) return;
+    if (file.type && !/^image\//.test(file.type)) {
+      photoStatus('이미지 파일만 사용할 수 있습니다.');
+      return;
+    }
+    photoStatus('사진을 압축·준비하는 중…');
+    try {
+      const previousUrl = state.photo.url;
+      const out = await shrinkImage(file);
+      state.photo = { b64: out.b64, mime: out.mime, url: out.url, name: file.name || 'photo' };
+      revokePhotoUrlIfUnused(previousUrl);
+      el.photoPreview.src = out.url;
+      el.photoPreviewWrap.hidden = false;
+      el.photoPick.hidden = true;
+      el.btnPhotoSend.disabled = false;
+      photoStatus('준비되었습니다. 번역하기를 누르세요.');
+    } catch (err) {
+      photoStatus((err && err.message) || '사진을 읽을 수 없습니다.');
+    }
+  }
+
+  function addPhotoCard(url) {
+    if (el.empty && el.empty.parentNode) el.empty.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'turn photo';
+    wrap.innerHTML =
+      '<div class="who"><span class="tag">사진 · 빠른 번역 중</span></div>' +
+      '<div class="photo-card loading"><img class="thumb" alt="번역한 사진" />' +
+      '<div class="pc-body"><div class="pc-label">번역</div>' +
+      '<div class="pc-trans">글자를 빠르게 읽고 번역하는 중…</div></div></div>';
+    const img = wrap.querySelector('img.thumb');
+    if (url) img.src = url; else img.style.display = 'none';
+    el.log.appendChild(wrap);
+    trimLog();
+    scrollLog(true);
+    return wrap.querySelector('.photo-card');
+  }
+
+  function fillPhotoCard(card, res, speakLang) {
+    if (!card) return;
+    card.classList.remove('loading');
+    const turn = card.closest('.turn');
+    const tag = turn && turn.querySelector('.tag');
+    const kindLabel = KIND_LABEL[res.kind] || '사진';
+    if (tag) tag.textContent = '사진 · ' + kindLabel + (res.sourceLanguage ? ' · ' + res.sourceLanguage + ' → ' + (res.targetLanguage || '한국어') : '');
+
+    const body = card.querySelector('.pc-body');
+    body.innerHTML = '';
+    const add = (cls, text) => {
+      if (!text) return;
+      const n = document.createElement('div');
+      n.className = cls;
+      n.textContent = text;
+      body.appendChild(n);
+    };
+    add('pc-label', '한국어 번역');
+    add('pc-trans', res.translation || '(번역 없음)');
+    if (res.interpretation) { add('pc-label', '핵심 요약'); add('pc-note', res.interpretation); }
+    if (Array.isArray(res.warnings) && res.warnings.length) {
+      add('pc-warn', '⚠ ' + res.warnings.join(' · '));
+    }
+
+    let origBox = null;
+    if (res.original) {
+      origBox = document.createElement('div');
+      origBox.hidden = true;
+      origBox.style.marginTop = '4px';
+      const lbl = document.createElement('div');
+      lbl.className = 'pc-label';
+      lbl.textContent = '원문';
+      const txt = document.createElement('div');
+      txt.className = 'pc-orig';
+      txt.textContent = res.original;
+      origBox.append(lbl, txt);
+      body.appendChild(origBox);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'pc-actions';
+    const bSpeak = document.createElement('button');
+    bSpeak.type = 'button';
+    bSpeak.textContent = '🔊 듣기';
+    bSpeak.addEventListener('click', () => speak(res.translation, speakLang));
+    const bShow = document.createElement('button');
+    bShow.type = 'button';
+    bShow.textContent = '🖥️ 크게 보기';
+    bShow.addEventListener('click', () => openShowModal(res.translation || '', res.interpretation || '', speakLang));
+    actions.append(bSpeak, bShow);
+    if (origBox) {
+      const bOrig = document.createElement('button');
+      bOrig.type = 'button';
+      bOrig.textContent = '원문 보기';
+      bOrig.addEventListener('click', () => {
+        origBox.hidden = !origBox.hidden;
+        bOrig.textContent = origBox.hidden ? '원문 보기' : '원문 숨기기';
+      });
+      actions.appendChild(bOrig);
+    }
+    const bCopy = document.createElement('button');
+    bCopy.type = 'button';
+    bCopy.textContent = '복사';
+    bCopy.addEventListener('click', async () => {
+      const ok = await copyText([res.translation, res.interpretation].filter(Boolean).join('\n\n'));
+      banner(ok ? '<b>복사했습니다.</b>' : '<b>복사할 수 없습니다.</b>', ok ? 'ok' : '');
+    });
+    actions.appendChild(bCopy);
+    body.appendChild(actions);
+
+    if (turn) {
+      const top = turn.getBoundingClientRect().top - el.log.getBoundingClientRect().top + el.log.scrollTop - 8;
+      el.log.scrollTop = Math.max(0, top);
+      state.stick = false;
+    }
+  }
+
+  function photoSystemPrompt(dir) {
+    const target = dir === 'ko2zh' ? 'Simplified Chinese' : 'Korean';
+    return 'Fast OCR + translator for a Korean user. Read all visible text (Chinese, English, etc.) and translate strictly into ' + target + '. Do NOT include raw Chinese or English sentences in the translation field. Return valid JSON only.';
+  }
+
+  function photoUserPrompt(dir, question) {
+    let p;
+    if (dir === 'ko2zh') {
+      p = 'Translate Korean text in this photo to Simplified Chinese. ';
+    } else {
+      p = 'Translate ALL Chinese, English, or other foreign text in this photo strictly into natural Korean ONLY. Do NOT output Chinese or English text in "translation". ';
+    }
+    p += 'Put the extracted source text in "original" (for optional reference), put the Korean-only translation in "translation", and a concise 1-2 sentence Korean summary (what this is, price/unit/key rule) in "interpretation". ' +
+      'Set "kind" (menu/sign/label/document/product/place/other), "sourceLanguage", "targetLanguage" ("한국어"), and "warnings" (empty array if none).';
+    const terms = glossaryTerms();
+    if (terms.length) p += ' Glossary: ' + terms.slice(0, 40).join(', ') + '.';
+    if (question) p += ' User question: "' + question + '" (answer concisely in interpretation).';
+    return p;
+  }
+
+  function parsePhotoJSON(raw) {
+    let s = String(raw || '').trim()
+      .replace(/^```(?:json)?/i, '')
+      .replace(/```$/, '')
+      .trim();
+    const i = s.indexOf('{');
+    const j = s.lastIndexOf('}');
+    if (i !== -1 && j > i) s = s.slice(i, j + 1);
+    try {
+      const o = JSON.parse(s);
+      if (o && typeof o === 'object') return o;
+    } catch (_) {}
+    return { original: '', translation: String(raw || '').trim(), interpretation: '' };
+  }
+
+  function photoErrorText(status, msg) {
+    if (status === 401 || status === 403) return 'API 키 또는 권한을 확인해 주세요.';
+    if (status === 404) return '이미지 번역 모델을 이 키로 사용할 수 없습니다.';
+    if (status === 429) return '사용 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.';
+    if (status >= 500) return '서버가 응답하지 않습니다. 잠시 후 다시 시도해 주세요.';
+    if (status === 400) return msg ? ('요청 오류(400): ' + msg) : '사진을 처리할 수 없습니다. 다른 사진으로 시도해 주세요.';
+    return msg || ('요청 실패 (' + status + ')');
+  }
+
+  async function callGenerate(key, model, sys, prompt, useSchema = true) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    const genCfg = {
+      temperature: 0.1,
+      maxOutputTokens: 2048,
+      responseMimeType: 'application/json'
+    };
+    if (useSchema) genCfg.responseSchema = PHOTO_SCHEMA;
+
+    try {
+      const res = await fetch(getApiHosts().apiBase + '/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sys }] },
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: state.photo.mime, data: state.photo.b64 } }
+            ]
+          }],
+          generationConfig: genCfg
+        })
+      });
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch (_) {}
+      if (!res.ok) {
+        const msg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
+        const err = new Error(photoErrorText(res.status, msg));
+        err.retryNext = res.status === 404 || (res.status === 400 && /thinking|schema|json|mime|not[ _]found|unsupported/i.test(msg)) || /not[ _]found|does not support|unsupported|thinking/i.test(msg);
+        err.status = res.status;
+        throw err;
+      }
+      const cand = json && json.candidates && json.candidates[0];
+      if (cand && cand.finishReason && cand.finishReason !== 'STOP' && cand.finishReason !== 'MAX_TOKENS') {
+        throw new Error('사진 분석이 중단되었습니다 (' + cand.finishReason + ').');
+      }
+      const parts = (cand && cand.content && cand.content.parts) || [];
+      const raw = parts.map(p => p.text || '').join('').trim();
+      if (!raw) throw new Error('사진에서 글자를 찾지 못했습니다.');
+      return parsePhotoJSON(raw);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        const e = new Error('30초 동안 응답이 오지 않았습니다. 네트워크 상태를 확인하고 다시 시도해 주세요.');
+        e.status = 0;
+        throw e;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function requestPhotoTranslation(key, opts) {
+    const sys = photoSystemPrompt(opts.dir);
+    const prompt = photoUserPrompt(opts.dir, opts.q);
+    const ordered = await getAvailableGenModels(key);
+    let lastErr = null;
+    for (const model of ordered) {
+      try {
+        const out = await callGenerate(key, model, sys, prompt, true);
+        photoModelCache.id = model;
+        return out;
+      } catch (err) {
+        if (err && err.status === 400) {
+          try {
+            const outNoSchema = await callGenerate(key, model, sys, prompt, false);
+            photoModelCache.id = model;
+            return outNoSchema;
+          } catch (err2) {
+            lastErr = err2;
+            if (!(err2 && err2.retryNext)) throw err2;
+            continue;
+          }
+        }
+        lastErr = err;
+        if (!(err && err.retryNext)) throw err;
+      }
+    }
+    throw lastErr || new Error('사진 번역 요청에 실패했습니다.');
+  }
+
+  async function sendPhoto() {
+    if (state.photoBusy) return;
+    if (!state.photo.b64) { photoStatus('먼저 사진을 선택해 주세요.'); return; }
+    const key = (cfg.key || '').trim();
+    if (!key) {
+      closeSheet('photo');
+      openSheet('settings');
+      banner('<b>API 키가 필요합니다.</b> 설정에서 Google AI Studio 키를 입력해 주세요.');
+      return;
+    }
+    state.photoBusy = true;
+    el.btnPhotoSend.disabled = true;
+    photoStatus('번역하는 중…');
+    const opts = {
+      dir: el.photoDir.value,
+      q: el.photoQuestion.value.trim(),
+      speak: el.photoSpeak.checked
+    };
+    const speakLang = opts.dir === 'ko2zh' ? 'zh-CN' : 'ko-KR';
+    const card = addPhotoCard(state.photo.url);
+    banner('<b>사진을 빠르게 분석하고 있습니다…</b>');
+    closeSheet('photo');
+    try {
+      const res = await requestPhotoTranslation(key, opts);
+      fillPhotoCard(card, res, speakLang);
+      state.turns.push({
+        who: 'photo', kind: 'photo',
+        src: res.original || '', dst: res.translation || '',
+        note: res.interpretation || '', at: Date.now()
+      });
+      if (state.turns.length > MAX_TURNS) state.turns.splice(0, state.turns.length - MAX_TURNS);
+      saveStore();
+      if (opts.speak && res.translation) speak(res.translation, speakLang);
+      banner('');
+    } catch (err) {
+      const body = card.querySelector('.pc-body');
+      body.innerHTML = '<div class="pc-warn">' + escapeHtml(err.message || '번역에 실패했습니다.') + '</div>';
+      card.classList.remove('loading');
+      const turn = card.closest('.turn');
+      if (turn) {
+        const tag = turn.querySelector('.tag');
+        if (tag) tag.textContent = '사진 · 실패';
+        const acts = document.createElement('div');
+        acts.className = 'pc-actions';
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.textContent = '다시 시도';
+        again.addEventListener('click', () => {
+          if (turn && turn.parentNode) turn.remove();
+          if (state.photo.b64) sendPhoto();
+          else openSheet('photo');
+        });
+        acts.appendChild(again);
+        body.appendChild(acts);
+      }
+      banner('<b>사진 번역 실패</b> ' + escapeHtml(err.message || '잠시 후 다시 시도해 주세요.'));
+    } finally {
+      state.photoBusy = false;
+      el.btnPhotoSend.disabled = !state.photo.b64;
+      photoStatus(state.photo.b64 ? '준비되었습니다. 번역하기를 누르세요.' : '');
+    }
+  }
+
+  let cachedVoices = [];
+  function loadVoices() {
+    try {
+      if ('speechSynthesis' in window) cachedVoices = speechSynthesis.getVoices() || [];
+    } catch (_) {}
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (_) {}
+  }
+
+  function speak(text, lang) {
+    if (!text || !('speechSynthesis' in window)) return;
+    try {
+      const wasBusy = speechSynthesis.speaking || speechSynthesis.pending;
+      speechSynthesis.cancel();
+      const run = () => {
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = lang || 'ko-KR';
+        u.rate = cfg.pace === 'verySlow' ? 0.72 : (cfg.pace === 'normal' ? 0.96 : 0.82);
+        const base = u.lang.slice(0, 2).toLowerCase();
+        const voices = (cachedVoices && cachedVoices.length) ? cachedVoices : (speechSynthesis.getVoices() || []);
+        const v = voices.find(x => x.lang && x.lang.replace('_', '-').toLowerCase().indexOf(base) === 0);
+        if (v) u.voice = v;
+        u.onstart = () => { state.isSpeaking = true; };
+        u.onend = () => { state.isSpeaking = false; };
+        u.onerror = () => { state.isSpeaking = false; };
+        speechSynthesis.speak(u);
+      };
+      if (wasBusy) setTimeout(run, 45);
+      else run();
+    } catch (_) { state.isSpeaking = false; }
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (_) { return false; }
+  }
+
+  $('btnPhoto').addEventListener('click', () => openSheet('photo'));
+  $('btnAlbum').addEventListener('click', () => el.fileAlbum.click());
+  el.fileAlbum.addEventListener('change', () => {
+    const f = el.fileAlbum.files && el.fileAlbum.files[0];
+    el.fileAlbum.value = '';
+    loadImageFile(f);
+  });
+  $('btnPhotoRetake').addEventListener('click', resetPhotoPick);
+  el.btnPhotoSend.addEventListener('click', sendPhoto);
+
+  function renderHistory() {
+    el.historyList.innerHTML = '';
+    const list = state.turns.slice().reverse();
+    el.historyCount.textContent = list.length ? list.length + '개 항목이 저장되어 있습니다.' : '기록이 없습니다.';
+    const frag = document.createDocumentFragment();
+    list.forEach(t => {
+      const row = document.createElement('div');
+      row.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#0d1520';
+      const whoLabel = t.kind === 'photo' ? '📷 사진' : (t.who === 'me' ? '나' : '상대');
+      row.innerHTML = '<div style="font-size:11px;color:#8b9aab;margin-bottom:4px">' +
+        whoLabel + ' · ' + new Date(t.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + '</div>' +
+        (t.src ? '<div style="font-size:13.5px;color:#cfdae6;white-space:pre-wrap">' + escapeHtml(t.src) + '</div>' : '') +
+        (t.dst ? '<div style="font-size:13.5px;font-weight:600;margin-top:3px;white-space:pre-wrap">' + escapeHtml(t.dst) + '</div>' : '') +
+        (t.note ? '<div style="font-size:12.5px;color:#93a4b5;margin-top:4px;white-space:pre-wrap">' + escapeHtml(t.note) + '</div>' : '');
+      frag.appendChild(row);
+    });
+    el.historyList.appendChild(frag);
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function turnSpeaker(t) {
+    return t.kind === 'photo' ? '사진' : (t.who === 'me' ? '나' : '상대');
+  }
+  $('btnCopyAll').addEventListener('click', async () => {
+    if (!state.turns.length) { banner('<b>복사할 기록이 없습니다.</b>'); return; }
+    const text = state.turns.map(t => {
+      const head = '[' + turnSpeaker(t) + '] ' + (t.src || '');
+      const parts = [head, '→ ' + (t.dst || '')];
+      if (t.note) parts.push('해석: ' + t.note);
+      return parts.join('\n');
+    }).join('\n\n');
+    const ok = await copyText(text);
+    banner(ok
+      ? '<b>복사했습니다.</b> ' + state.turns.length + '개 항목'
+      : '<b>복사할 수 없습니다.</b> 브라우저 권한을 확인해 주세요.', ok ? 'ok' : '');
+  });
+  $('btnExport').addEventListener('click', () => {
+    if (!state.turns.length) { banner('<b>내보낼 기록이 없습니다.</b>'); return; }
+    const lines = state.turns.map(t => {
+      const time = new Date(t.at).toLocaleString('ko-KR');
+      let block = '[' + time + '] ' + turnSpeaker(t) + '\n' + (t.src || '') + '\n→ ' + (t.dst || '');
+      if (t.note) block += '\n해석: ' + t.note;
+      return block;
+    });
+    const body = '한중 실시간 번역기 기록\n' + new Date().toLocaleString('ko-KR') + '\n\n' + lines.join('\n\n');
+    try {
+      const blob = new Blob(['\uFEFF' + body], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '통역기록_' + new Date().toISOString().slice(0, 10) + '.txt';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      banner('<b>파일로 저장했습니다.</b> ' + state.turns.length + '개 항목', 'ok');
+    } catch (_) { banner('<b>저장할 수 없습니다.</b> 브라우저 다운로드를 확인해 주세요.'); }
+  });
+
+  let clearArmed = 0;
+  $('btnClearHistory').addEventListener('click', () => {
+    const btn = $('btnClearHistory');
+    if (!clearArmed) {
+      clearArmed = setTimeout(() => { clearArmed = 0; btn.textContent = '기록 지우기'; }, 3500);
+      btn.textContent = '한 번 더 누르면 삭제';
+      return;
+    }
+    clearTimeout(clearArmed);
+    clearArmed = 0;
+    btn.textContent = '기록 지우기';
+    const oldPhotoUrls = Array.from(el.log.querySelectorAll('img.thumb')).map(img => img.src);
+    state.turns = [];
+    state.current = null;
+    renderHistory();
+    saveStore();
+    el.log.querySelectorAll('.turn').forEach(n => n.remove());
+    oldPhotoUrls.forEach(revokePhotoUrlIfUnused);
+    if (!el.log.querySelector('.turn')) {
+      if (!el.empty.parentNode) el.log.appendChild(el.empty);
+      el.empty.style.display = '';
+    }
+  });
+
+  const PHRASES_OFFLINE = {
+    '천천히 다시 한 번 말씀해 주세요.': '请说慢一点，再说一遍，谢谢。',
+    '이거 얼마예요? 영수증도 부탁드립니다.': '请问这个多少钱？请给我发票（收据）。',
+    '고수 빼고, 덜 맵게 해 주세요.': '请不要放香菜，微辣（少辣）就可以了。',
+    '이 주소로 가 주세요.': '师傅，请带我去这个地址。',
+    '화장실이 어디에 있나요?': '请问洗手间在哪里？',
+    '알리페이나 위챗페이로 결제할게요.': '我用支付宝或者微信支付。',
+    '단가와 수량을 다시 확인해 주세요.': '请再确认一下单价和数量。',
+    '납기일이 언제인가요?': '请问交货期是什么时候？'
+  };
+  const PHRASES = Object.keys(PHRASES_OFFLINE);
+  function renderChips() {
+    const list = PHRASES.concat((cfg.phrases || []).filter(Boolean));
+    el.chips.innerHTML = '';
+    list.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.type = 'button';
+      b.textContent = p;
+      b.disabled = isTranslateModel();
+      b.addEventListener('click', () => {
+        if (state.setupReady && state.ws) {
+          sendManual(p, manualPrefix());
+        } else if (PHRASES_OFFLINE[p]) {
+          const zh = PHRASES_OFFLINE[p];
+          openShowModal(zh, p, 'zh-CN');
+          speak(zh, 'zh-CN');
+        } else {
+          sendManual(p, manualPrefix());
+        }
+      });
+      el.chips.appendChild(b);
+    });
+  }
+
+  el.toggle.addEventListener('click', () => {
+    if (state.running) stopTranslation('통역을 종료했습니다', '기록은 저장되어 있습니다.');
+    else startTranslation();
+  });
+  $('btnResetSession').addEventListener('click', async () => {
+    state.handle = null;
+    state.retries = 0;
+    state.pending.length = 0;
+    flushPlayback();
+    if (state.running) {
+      state.pendingNotice = '<b>연결과 오디오 버퍼를 초기화했습니다.</b>';
+      await restartSession();
+    } else {
+      banner('<b>버퍼를 초기화했습니다.</b> 통역 시작을 누르세요.', 'ok');
+      setTimeout(() => banner(''), 1800);
+    }
+  });
+  $('btnSettings').addEventListener('click', () => openSheet('settings'));
+  $('btnType').addEventListener('click', () => openSheet('type'));
+  $('btnHistory').addEventListener('click', () => openSheet('history'));
+  $('btnMap').addEventListener('click', () => openSheet('map'));
+  $('btnPayTrip').addEventListener('click', () => openSheet('paytrip'));
+  $('btnOpenVpnFromPay').addEventListener('click', () => {
+    closeSheet('paytrip');
+    openSheet('vpn');
+  });
+  $('btnOpenSettingsFromVpn').addEventListener('click', () => {
+    closeSheet('vpn');
+    openSheet('settings');
+  });
+
+  // 알리페이 · 위챗 원터치 실행 (딥링크)
+  function launchAppScheme(schemeUrl, appName) {
+    banner('<b>' + appName + ' 실행 중…</b> 앱이 설치되어 있으면 바로 열립니다.', 'ok');
+    setTimeout(() => banner(''), 3000);
+    window.location.href = schemeUrl;
+  }
+  $('btnLaunchAlipayScan').addEventListener('click', () => {
+    launchAppScheme('alipays://platformapi/startapp?saId=10000007', '알리페이 QR 스캔');
+  });
+  $('btnLaunchAlipayPay').addEventListener('click', () => {
+    launchAppScheme('alipays://platformapi/startapp?saId=20000056', '알리페이 결제 QR코드');
+  });
+  $('btnLaunchWechat').addEventListener('click', () => {
+    launchAppScheme('weixin://', '위챗(WeChat)');
+  });
+
+  $('payPhraseChips').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-zh]');
+    if (!btn) return;
+    const zh = btn.getAttribute('data-zh');
+    const ko = btn.getAttribute('data-ko');
+    openShowModal(zh, ko, 'zh-CN');
+    speak(zh, 'zh-CN');
+  });
+
+  $('tripChecklist').addEventListener('change', e => {
+    const box = e.target.closest('input[data-chk]');
+    if (!box) return;
+    if (!cfg.checklist) cfg.checklist = {};
+    cfg.checklist[box.dataset.chk] = box.checked;
+    saveStore();
+  });
+
+  // Google/Gemini 서버 연결 테스트 (중국 현지 차단 여부 확인)
+  $('btnTestConn').addEventListener('click', async () => {
+    const tempHost = (el.proxyHost && el.proxyHost.value.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')) || 'generativelanguage.googleapis.com';
+    const key = (el.apiKey && el.apiKey.value.trim()) || cfg.key || '';
+    el.connTestHint.textContent = '연결 상태를 확인하고 있습니다…';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const url = 'https://' + tempHost + '/v1beta/models' + (key ? '?key=' + encodeURIComponent(key) : '');
+      const res = await fetch(url, { method: 'GET', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok || res.status === 400 || res.status === 403) {
+        el.connTestHint.innerHTML = '<b style="color:#6ee7b7">연결 성공!</b> (' + escapeHtml(tempHost) + ') 현재 네트워크에서 제미나이 서버에 정상 도달합니다.';
+      } else {
+        el.connTestHint.innerHTML = '<b style="color:#fcd34d">응답 코드 ' + res.status + '</b> · 서버에는 도달했으나 키 또는 경로를 확인해 주세요.';
+      }
+    } catch (_) {
+      clearTimeout(timer);
+      el.connTestHint.innerHTML = '<b style="color:#fca5a5">연결 차단됨 또는 시간 초과</b> · 중국 현지 망이라면 로밍/eSIM/VPN을 켜거나 우회 프록시 도메인을 입력해 주세요.';
+    }
+  });
+
+  // 중국 현지 지도 (고덕지도 Amap · 바이두지도) 목적지 변환 및 길찾기
+  let currentMapTarget = { zh: '', ko: '', info: '' };
+
+  async function resolveChinesePlace(query) {
+    const q = String(query || '').trim();
+    if (!q) return null;
+    if (/[\u4E00-\u9FFF]/.test(q) && !/[\uAC00-\uD7A3]/.test(q)) {
+      return { zh: q, ko: q, info: '중국어 목적지 · 고덕지도 및 바이두지도에서 바로 검색할 수 있습니다.' };
+    }
+    const key = (cfg.key || '').trim();
+    if (!key) {
+      return { zh: q, ko: q, info: 'API 키를 입력하면 한국어 지명을 정확한 중국어 주소·명칭으로 자동 변환해 줍니다.' };
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const mapModels = await getAvailableGenModels(key);
+      const mapModel = mapModels[0] || photoModelCache.id;
+      const res = await fetch(getApiHosts().apiBase + '/models/' + encodeURIComponent(mapModel) + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{
+              text: 'Convert this Korean travel/business destination query into Simplified Chinese place name/keywords suitable for Amap (高德地图) and taxi drivers in China. Return JSON only: {"zh":"중국어 지명 또는 검색어","info":"간단한 한국어 설명(도시/특징)"}. Query: ' + q
+            }]
+          }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 256, responseMimeType: 'application/json' }
+        })
+      });
+      clearTimeout(timer);
+      const json = await res.json();
+      const raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
+        .map(p => p.text || '').join('').trim();
+      const parsed = parsePhotoJSON(raw);
+      return {
+        zh: parsed.zh || parsed.translation || q,
+        ko: q,
+        info: parsed.info || parsed.interpretation || '택시 기사님께 아래 중국어를 보여주거나 지도를 열어 길찾기를 시작하세요.'
+      };
+    } catch (_) {
+      clearTimeout(timer);
+      return { zh: q, ko: q, info: '네트워크 변환이 지연되어 입력한 검색어로 지도를 엽니다.' };
+    }
+  }
+
+  async function runMapSearch(rawQuery) {
+    const q = (rawQuery || el.mapQuery.value || '').trim();
+    if (!q) return;
+    el.mapQuery.value = q;
+    el.mapResultBox.hidden = false;
+    el.mapZhName.textContent = '중국어 지명 변환 중…';
+    el.mapSubInfo.textContent = '';
+    const res = await resolveChinesePlace(q);
+    currentMapTarget = res;
+    el.mapZhName.textContent = res.zh;
+    el.mapSubInfo.textContent = res.info;
+  }
+
+  $('btnMapSearch').addEventListener('click', () => runMapSearch());
+  el.mapQuery.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); runMapSearch(); }
+  });
+  $('mapQuickChips').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-place]');
+    if (!btn) return;
+    const raw = btn.getAttribute('data-place');
+    const match = raw.match(/\(([^)]+)\)/);
+    const zh = match ? match[1] : raw;
+    currentMapTarget = { zh, ko: raw, info: '현재 위치 기준 주변 검색어입니다. 고덕지도나 바이두지도를 누르면 가까운 곳을 바로 찾아줍니다.' };
+    el.mapQuery.value = raw;
+    el.mapResultBox.hidden = false;
+    el.mapZhName.textContent = zh;
+    el.mapSubInfo.textContent = currentMapTarget.info;
+  });
+  $('btnMapShowTaxi').addEventListener('click', () => {
+    if (!currentMapTarget.zh) return;
+    openShowModal('请带我去这里：\n' + currentMapTarget.zh, currentMapTarget.ko, 'zh-CN');
+  });
+  $('btnMapSpeakTaxi').addEventListener('click', () => {
+    if (!currentMapTarget.zh) return;
+    speak('师傅，请带我去 ' + currentMapTarget.zh, 'zh-CN');
+  });
+  $('btnOpenAmap').addEventListener('click', () => {
+    const q = encodeURIComponent(currentMapTarget.zh || el.mapQuery.value.trim() || '');
+    window.open('https://uri.amap.com/search?keyword=' + q, '_blank', 'noopener');
+  });
+  $('btnOpenBaidu').addEventListener('click', () => {
+    const q = encodeURIComponent(currentMapTarget.zh || el.mapQuery.value.trim() || '');
+    window.open('https://map.baidu.com/mobile/webapp/search/search/qt=s&wd=' + q + '/vt=map', '_blank', 'noopener');
+  });
+
+  // 내 호텔 · 숙소 카드 관리
+  function renderHotelCard() {
+    const h = cfg.hotel || {};
+    const has = Boolean((h.addrZh || '').trim());
+    const savedBox = $('hotelSavedBox');
+    const emptyBox = $('hotelEmptyPrompt');
+    const editBox = $('hotelEditBox');
+    if (savedBox) savedBox.hidden = !has;
+    if (emptyBox) emptyBox.hidden = has || (editBox && !editBox.hidden);
+    if (has) {
+      $('hotelSavedTitle').textContent = h.name || '내 숙소';
+      $('hotelSavedAddr').textContent = h.addrZh;
+      $('hotelSavedPhone').textContent = h.phone ? ('전화: ' + h.phone) : '';
+      $('hotelSavedPhone').hidden = !h.phone;
+    }
+  }
+  function openHotelEditor() {
+    const h = cfg.hotel || {};
+    $('hotelNameInp').value = h.name || '';
+    $('hotelAddrInp').value = h.addrZh || '';
+    $('hotelPhoneInp').value = h.phone || '';
+    $('hotelEditBox').hidden = false;
+    $('hotelEmptyPrompt').hidden = true;
+  }
+  $('btnHotelSetup').addEventListener('click', openHotelEditor);
+  $('btnHotelEdit').addEventListener('click', openHotelEditor);
+  $('btnHotelEditCancel').addEventListener('click', () => {
+    $('hotelEditBox').hidden = true;
+    renderHotelCard();
+  });
+  $('btnHotelSave').addEventListener('click', () => {
+    const addr = $('hotelAddrInp').value.trim();
+    if (!addr) {
+      banner('<b>중국어 주소를 입력해 주세요.</b> 택시 기사님께 보여줄 주소가 필요합니다.');
+      return;
+    }
+    cfg.hotel = {
+      name: $('hotelNameInp').value.trim(),
+      addrZh: addr,
+      phone: $('hotelPhoneInp').value.trim()
+    };
+    saveStore();
+    $('hotelEditBox').hidden = true;
+    renderHotelCard();
+    banner('<b>내 숙소를 저장했습니다.</b>', 'ok');
+    setTimeout(() => banner(''), 1800);
+  });
+  $('btnHotelShow').addEventListener('click', () => {
+    const h = cfg.hotel || {};
+    if (!h.addrZh) return;
+    openShowModal('师傅，请送我去这里：\n' + h.addrZh, (h.name ? h.name + ' · ' : '') + (h.phone || ''), 'zh-CN');
+  });
+  $('btnHotelSpeak').addEventListener('click', () => {
+    const h = cfg.hotel || {};
+    if (!h.addrZh) return;
+    speak('师傅，请送我去 ' + h.addrZh, 'zh-CN');
+  });
+  $('btnHotelAmap').addEventListener('click', () => {
+    const h = cfg.hotel || {};
+    if (!h.addrZh) return;
+    window.open('https://uri.amap.com/search?keyword=' + encodeURIComponent(h.addrZh), '_blank', 'noopener');
+  });
+
+  // 간편 환율 계산기 (오프라인)
+  function updateFeeWarn(cnyVal) {
+    const warn = $('calcFeeWarn');
+    if (warn) warn.hidden = !(Number(cnyVal) > 200);
+  }
+  function calcFromCny(raw) {
+    const rate = Number(cfg.rateCnyKrw) || 195;
+    const v = parseFloat(String(raw || '').replace(/,/g, ''));
+    if (!Number.isFinite(v) || v < 0) {
+      $('calcKrw').value = '';
+      updateFeeWarn(0);
+      return;
+    }
+    $('calcKrw').value = Math.round(v * rate).toLocaleString('ko-KR');
+    updateFeeWarn(v);
+  }
+  function calcFromKrw(raw) {
+    const rate = Number(cfg.rateCnyKrw) || 195;
+    const v = parseFloat(String(raw || '').replace(/,/g, ''));
+    if (!Number.isFinite(v) || v < 0) {
+      $('calcCny').value = '';
+      updateFeeWarn(0);
+      return;
+    }
+    const cny = Math.round((v / rate) * 10) / 10;
+    $('calcCny').value = String(cny);
+    updateFeeWarn(cny);
+  }
+  $('calcCny').addEventListener('input', e => calcFromCny(e.target.value));
+  $('calcKrw').addEventListener('input', e => calcFromKrw(e.target.value));
+  $('calcRateInp').addEventListener('input', e => {
+    const r = parseFloat(e.target.value);
+    if (Number.isFinite(r) && r > 0) {
+      cfg.rateCnyKrw = r;
+      saveStore();
+      if ($('calcCny').value) calcFromCny($('calcCny').value);
+    }
+  });
+  $('calcQuickChips').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-cny]');
+    if (!btn) return;
+    const cny = btn.getAttribute('data-cny');
+    $('calcCny').value = cny;
+    calcFromCny(cny);
+  });
+  $('btnCalcShowPrice').addEventListener('click', () => {
+    const raw = String($('calcCny').value || '').trim();
+    const v = parseFloat(raw.replace(/,/g, ''));
+    if (!Number.isFinite(v) || v <= 0) {
+      banner('<b>위안화 금액을 먼저 입력해 주세요.</b>');
+      return;
+    }
+    const krwStr = $('calcKrw').value ? ('약 ' + $('calcKrw').value + '원') : '';
+    const zh = v + '元';
+    openShowModal(zh, krwStr, 'zh-CN');
+    speak(zh, 'zh-CN');
+  });
+
+  // 오프라인 비상·식당·호텔 회화 카테고리 필터
+  $('offlineCatSeg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-cat]');
+    if (!btn) return;
+    const cat = btn.getAttribute('data-cat');
+    [...$('offlineCatSeg').children].forEach(b => b.classList.toggle('on', b === btn));
+    $('payPhraseChips').querySelectorAll('button[data-cat]').forEach(chip => {
+      chip.hidden = (cat !== 'all' && chip.getAttribute('data-cat') !== cat);
+    });
+  });
+
+  // 제미나이 AI 여행 비서 (멀티턴 질의응답)
+  const aiState = { history: [], busy: false };
+
+  function addAiBubble(role, text, loading) {
+    const log = $('aiChatLog');
+    const empty = $('aiEmpty');
+    if (empty && empty.parentNode) empty.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-msg ' + role;
+    const bub = document.createElement('div');
+    bub.className = 'ai-bubble' + (loading ? ' loading' : '');
+    bub.textContent = text;
+    wrap.appendChild(bub);
+    if (role === 'bot' && !loading) {
+      const acts = document.createElement('div');
+      acts.className = 'turn-actions';
+      const bSpeak = document.createElement('button');
+      bSpeak.type = 'button';
+      bSpeak.textContent = '🔊 듣기';
+      bSpeak.addEventListener('click', () => speak(bub.textContent, 'ko-KR'));
+      const bBig = document.createElement('button');
+      bBig.type = 'button';
+      bBig.textContent = '🖥️ 크게 보기';
+      bBig.addEventListener('click', () => openShowModal(bub.textContent, '', 'ko-KR'));
+      const bCopy = document.createElement('button');
+      bCopy.type = 'button';
+      bCopy.textContent = '복사';
+      bCopy.addEventListener('click', async () => {
+        const ok = await copyText(bub.textContent);
+        banner(ok ? '<b>답변을 복사했습니다.</b>' : '<b>복사할 수 없습니다.</b>', ok ? 'ok' : '');
+      });
+      acts.append(bSpeak, bBig, bCopy);
+      wrap.appendChild(acts);
+    }
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+    return wrap;
+  }
+
+  async function askGeminiAi(rawQuestion) {
+    const q = String(rawQuestion || '').trim();
+    if (!q || aiState.busy) return;
+    const key = (cfg.key || '').trim();
+    if (!key) {
+      closeSheet('ai');
+      openSheet('settings');
+      banner('<b>API 키가 필요합니다.</b> 설정에서 Google AI Studio 키를 입력해 주세요.');
+      return;
+    }
+    aiState.busy = true;
+    $('btnAiSend').disabled = true;
+    $('aiInput').value = '';
+    addAiBubble('user', q, false);
+    const pendingWrap = addAiBubble('bot', '제미나이가 답변을 작성하고 있습니다…', true);
+
+    const contents = aiState.history.slice(-10).concat([{ role: 'user', parts: [{ text: q }] }]);
+    const sys = '당신은 중국을 여행·출장 중인 한국인을 돕는 친절하고 실용적인 AI 비서입니다. 핵심만 명확하고 간결하게 한국어로 답하세요. 중국어 표현이나 지명을 알려줄 때는 반드시 "중국어 간체 / 한글 발음 / 한국어 뜻"을 함께 적고, 마크다운 기호(** 등)는 최소화해 모바일 화면에서 읽기 쉽게 답하세요.';
+
+    const models = (await getAvailableGenModels(key)).slice(0, 6);
+    let reply = '';
+    let lastErr = null;
+    for (const m of models) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
+      try {
+        const res = await fetch(getApiHosts().apiBase + '/models/' + encodeURIComponent(m) + ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sys }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1536 }
+          })
+        });
+        clearTimeout(timer);
+        const json = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
+          lastErr = new Error(res.status === 404 ? ('사용 가능한 AI 모델을 찾는 중 오류(' + m + ')') : photoErrorText(res.status, msg));
+          if (res.status === 404 || res.status === 429 || res.status === 400) continue;
+          throw lastErr;
+        }
+        const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+        reply = parts.map(p => p.text || '').join('').trim();
+        if (reply) {
+          photoModelCache.id = m;
+          break;
+        }
+      } catch (err) {
+        clearTimeout(timer);
+        lastErr = err && err.name === 'AbortError'
+          ? new Error('응답 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도해 주세요.')
+          : err;
+      }
+    }
+
+    pendingWrap.remove();
+    if (reply) {
+      aiState.history.push({ role: 'user', parts: [{ text: q }] });
+      aiState.history.push({ role: 'model', parts: [{ text: reply }] });
+      if (aiState.history.length > 20) aiState.history.splice(0, aiState.history.length - 20);
+      addAiBubble('bot', reply, false);
+    } else {
+      addAiBubble('bot', '⚠ ' + ((lastErr && lastErr.message) || '답변을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'), false);
+    }
+    aiState.busy = false;
+    $('btnAiSend').disabled = false;
+  }
+
+  $('btnAi').addEventListener('click', () => openSheet('ai'));
+  $('btnAiSend').addEventListener('click', () => askGeminiAi($('aiInput').value));
+  $('aiInput').addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); askGeminiAi($('aiInput').value); }
+  });
+  $('btnAiClear').addEventListener('click', () => {
+    aiState.history = [];
+    const log = $('aiChatLog');
+    log.innerHTML = '<div id="aiEmpty" style="margin:auto;text-align:center;color:#8b9aab;font-size:13px;line-height:1.6;padding:12px">중국 여행·음식·교통·회화·쇼핑 등<br />궁금한 것을 제미나이 AI에게 편하게 물어보세요.</div>';
+  });
+  $('aiQuickChips').addEventListener('click', e => {
+    const btn = e.target.closest('button.chip');
+    if (!btn) return;
+    const sendText = btn.getAttribute('data-send');
+    const fillText = btn.getAttribute('data-fill');
+    if (sendText) {
+      askGeminiAi(sendText);
+    } else if (fillText) {
+      $('aiInput').value = fillText;
+      $('aiInput').focus();
+    }
+  });
+
+  function syncDirButton() {
+    const t = $('dirQuickText');
+    if (!t) return;
+    if (cfg.mode === 'toZh') t.textContent = '방향: 한→중';
+    else if (cfg.mode === 'toKo') t.textContent = '방향: 중→한';
+    else t.textContent = '방향: 자동';
+  }
+
+  $('btnDirQuick').addEventListener('click', async () => {
+    if (isTranslateModel()) {
+      banner('<b>방향 전환 불가</b> 전용 통역 모델은 설정에서 방향을 선택해 주세요.');
+      return;
+    }
+    const order = ['auto', 'toZh', 'toKo'];
+    const next = order[(order.indexOf(cfg.mode) + 1) % order.length];
+    cfg.mode = next;
+    [...el.modeSeg.children].forEach(x => {
+      x.classList.toggle('on', x.dataset.mode === cfg.mode);
+      x.setAttribute('aria-pressed', x.dataset.mode === cfg.mode ? 'true' : 'false');
+    });
+    syncDirButton();
+    saveStore();
+    await restartForConfig('통역 방향을 ' + (next === 'toZh' ? '한국어 → 중국어' : next === 'toKo' ? '중국어 → 한국어' : '자동 양방향') + '으로 바꿨습니다.');
+  });
+
+  el.brand = document.querySelector('header .brand');
+  if (el.brand) {
+    el.brand.addEventListener('click', () => {
+      fontSize = fontSize >= 22 ? 15 : fontSize + 2;
+      applyFont();
+      banner('<b>글자 크기</b> ' + fontSize + 'px', 'ok');
+      setTimeout(() => banner(''), 1200);
+    });
+  }
+
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible') {
+      if (state.ctxOut && state.ctxOut.state !== 'running') {
+        state.ctxOut.resume().catch(() => {});
+      }
+      if (state.ctxIn && state.ctxIn.state !== 'running' && state.running) {
+        state.ctxIn.resume().catch(() => {});
+      }
+      if (state.running) {
+        if (!state.ws || state.ws.readyState > 1) {
+          scheduleReconnect('화면 복귀 재연결', 250);
+        } else {
+          setStatus(state.setupReady ? 'live' : 'warn', state.setupReady ? '통역 중' : '연결 중');
+        }
+        if ('wakeLock' in navigator && !state.wakeLock) {
+          state.wakeLock = await navigator.wakeLock.request('screen').catch(() => null);
+        }
+      }
+    } else if (state.running) {
+      setStatus('warn', '백그라운드');
+    }
+  });
+  if (!navigator.onLine) {
+    setTimeout(() => banner('<b>인터넷에 연결되어 있지 않습니다.</b> 연결 후 통역을 시작해 주세요.'), 400);
+  }
+  window.addEventListener('online', () => {
+    if (state.running && (!state.ws || state.ws.readyState > 1)) {
+      scheduleReconnect('네트워크 복구', 300);
+    } else if (!state.running) {
+      banner('');
+    }
+  });
+  window.addEventListener('offline', () => banner('<b>인터넷 연결이 끊겼습니다.</b> 연결이 돌아오면 자동으로 다시 연결합니다.'));
+
+  function flushStore() {
+    clearTimeout(saveTimer);
+    storeSet(STORE, JSON.stringify({ cfg, fontSize, turns: state.turns.slice(-MAX_TURNS) }));
+  }
+  window.addEventListener('pagehide', ev => {
+    flushStore();
+    if (!ev.persisted && state.running) stopTranslation('', '');
+  });
+
+  window.addEventListener('unhandledrejection', ev => {
+    const reason = ev && ev.reason;
+    if (window.console) console.warn('[interpreter] 비동기 오류', reason);
+    if (!state.photoBusy && state.running) banner('<b>일시적인 처리 오류</b> 연결 상태를 확인하고 다시 시도해 주세요.');
+  });
+  window.addEventListener('error', ev => {
+    if (window.console) console.warn('[interpreter] 스크립트 오류', ev && ev.message);
+  });
+
+  try { readStore(); } catch (_) {}
+  try { syncForm(); } catch (_) {}
+  try { renderChips(); } catch (_) {}
+  try { syncDirButton(); } catch (_) {}
+  try { applyFont(); } catch (_) {}
+  try { setToggle(false); } catch (_) {}
+  try { renderHistory(); } catch (_) {}
+  try { renderHotelCard(); } catch (_) {}
+  try { $('calcRateInp').value = String(cfg.rateCnyKrw || 195); $('calcCny').value = '100'; calcFromCny('100'); } catch (_) {}
+})();
+</script>
+</body>
+</html>
