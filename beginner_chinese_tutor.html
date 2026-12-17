@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>왕초보 AI 중국어 튜터 (손글씨·성조·말하기)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --tone1: #dc2626;
+      --tone2: #d97706;
+      --tone3: #16a34a;
+      --tone4: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    .app-wrap {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1e3a8a, #0f766e);
+      color: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    }
+
+    .header h1 {
+      margin: 0 0 6px 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.94;
+    }
+
+    .quick-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .quick-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      min-height: 44px;
+    }
+
+    .quick-btn:active {
+      transform: scale(0.98);
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      position: sticky;
+      top: 6px;
+      z-index: 20;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 10px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .sub-desc {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tone-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fafafa;
+    }
+
+    .tone-badge {
+      display: inline-block;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .t1 { color: var(--tone1); }
+    .t2 { color: var(--tone2); }
+    .t3 { color: var(--tone3); }
+    .t4 { color: var(--tone4); }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn.accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.warn {
+      background: var(--warn-soft);
+      border-color: #f59e0b;
+      color: var(--warn);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .char-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .canvas-box {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    canvas#handCanvas {
+      width: 280px;
+      height: 280px;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: #fff;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .info-box {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .feedback-box {
+      background: var(--accent-soft);
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .routine-step {
+      border-left: 4px solid var(--primary);
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      min-height: 44px;
+    }
+
+    .phrase-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fcfcfd;
+    }
+
+    .hanzi-big {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .note-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0 0;
+    }
+
+    .note-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .small-muted {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <div class="header">
+      <h1>왕초보 AI 중국어 튜터</h1>
+      <p>아무것도 몰라도 괜찮아요 — 성조·3성 연음 · 손글씨 한자 · 따라 말하기 · 15분 루틴</p>
+      <div class="quick-choices">
+        <button class="quick-btn" onclick="startChoice('routine')">15분 루틴<br/>전체 시작</button>
+        <button class="quick-btn" onclick="startChoice('tones')">성조·병음<br/>먼저 시작</button>
+        <button class="quick-btn" onclick="startChoice('write')">손글씨 한자<br/>먼저 시작</button>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tones" onclick="switchTab('tones')">성조·병음</button>
+      <button class="tab-btn" data-tab="write" onclick="switchTab('write')">손글씨 쓰기</button>
+      <button class="tab-btn" data-tab="speak" onclick="switchTab('speak')">듣기·말하기</button>
+      <button class="tab-btn" data-tab="routine" onclick="switchTab('routine')">15분·복습</button>
+    </div>
+
+    <!-- 1. 성조·병음·3성 연음·권설음/ü -->
+    <section id="panel-tones" class="panel active">
+      <div class="card">
+        <h2>1) 성조 1~4성 기초 (mā / má / mǎ / mà)</h2>
+        <p class="sub-desc">같은 소리라도 음높이가 바뀌면 뜻이 달라집니다. 버튼을 눌러 소리를 들어보세요.</p>
+        <div class="tone-grid">
+          <div class="tone-item">
+            <div class="tone-badge t1">1성 · mā (ˉ)</div>
+            <div class="small-muted">높고 평평하게 (엄마 妈)</div>
+            <div class="btn-row">
+              <button class="btn" onclick="speakChinese('妈', 0.95)">보통 듣기</button>
+              <button class="btn" onclick="speakChinese('妈', 0.65)">느리게</button>
+            </div>
+          </div>
+          <div class="tone-item">
+            <div class="tone-badge t2">2성 · má (ˊ)</div>
+            <div class="small-muted">중간→높게 올림 (마/삼 麻)</div>
+            <div class="btn-row">
+              <button class="btn" onclick="speakChinese('麻', 0.95)">보통 듣기</button>
+              <button class="btn" onclick="speakChinese('麻', 0.65)">느리게</button>
+            </div>
+          </div>
+          <div class="tone-item">
+            <div class="tone-badge t3">3성 · mǎ (ˇ)</div>
+            <div class="small-muted">낮게 깔았다 올림 (말 马)</div>
+            <div class="btn-row">
+              <button class="btn" onclick="speakChinese('马', 0.95)">보통 듣기</button>
+              <button class="btn" onclick="speakChinese('马', 0.65)">느리게</button>
+            </div>
+          </div>
+          <div class="tone-item">
+            <div class="tone-badge t4">4성 · mà (ˋ)</div>
+            <div class="small-muted">높은 곳→뚝 떨어짐 (꾸짖다 骂)</div>
+            <div class="btn-row">
+              <button class="btn" onclick="speakChinese('骂', 0.95)">보통 듣기</button>
+              <button class="btn" onclick="speakChinese('骂', 0.65)">느리게</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2) 3성 연음 규칙 &amp; 권설음·ü 집중 훈련</h2>
+        <p class="sub-desc">실제 회화에서 자주 틀리는 연음과 발음 포인트를 골라 들어보세요.</p>
+        <div class="char-chips" id="drillChips"></div>
+        <div id="drillDetail" class="info-box"></div>
+      </div>
+    </section>
+
+    <!-- 2. 손글씨 한자 연습 (확장 8자 포함) -->
+    <section id="panel-write" class="panel">
+      <div class="card">
+        <h2>손글씨 한자 연습 (미자격 캔버스)</h2>
+        <p class="sub-desc">키보드 대신 손가락이나 마우스로 격자 위에 한자를 직접 따라 써보세요.</p>
+        <div class="char-chips" id="hanziChips"></div>
+        <div id="hanziMeta" class="info-box"></div>
+
+        <div class="canvas-box">
+          <canvas id="handCanvas" width="280" height="280"></canvas>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="toggleGuide()">본보기 끄기/켜기</button>
+          <button class="btn" onclick="undoStroke()">한 획 되돌리기</button>
+          <button class="btn warn" onclick="clearCanvas()">지우기</button>
+          <button class="btn accent" onclick="checkHandwriting()">AI 손글씨 검토</button>
+        </div>
+
+        <div id="writeFeedback" class="feedback-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- 3. 듣기·따라말하기 & AI 설정 -->
+    <section id="panel-speak" class="panel">
+      <div class="card">
+        <h2>기초 표현 듣기 &amp; 따라 말하기</h2>
+        <p class="sub-desc">소리를 듣고 따라 말한 뒤, 내 발음이나 문장을 확인하고 복습 노트에 저장할 수 있습니다.</p>
+        <div id="phraseList"></div>
+
+        <div class="info-box">
+          <strong>직접 말하거나 입력해 발음·성조 자가 점검하기</strong>
+          <div class="btn-row">
+            <button class="btn primary" onclick="startSpeechInput()">마이크로 말하기 (zh-CN)</button>
+            <button class="btn" onclick="saveCurrentPhraseToNote()">현재 표현 복습노트 저장</button>
+          </div>
+          <div style="margin-top:8px;">
+            <input type="text" id="spokenResultInput" placeholder="음성 인식 결과가 여기 뜨거나 직접 입력해 보세요 (예: 你好)" />
+          </div>
+          <div class="btn-row">
+            <button class="btn accent" onclick="evaluateSpeech()">발음·성조 피드백 보기</button>
+          </div>
+          <div id="speakFeedback" class="feedback-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>AI 말하기 &amp; 표기 세부 설정</h2>
+        <div class="settings-grid">
+          <div>
+            <label class="small-muted">말하기 속도</label>
+            <select id="cfgSpeed" onchange="saveSettings()">
+              <option value="0.6">매우 느림 (0.6x · 초보)</option>
+              <option value="0.8" selected>느림 (0.8x · 학습용)</option>
+              <option value="1.0">보통 (1.0x · 자연스러움)</option>
+            </select>
+          </div>
+          <div>
+            <label class="small-muted">표기 가이드</label>
+            <select id="cfgGuide" onchange="saveSettings()">
+              <option value="all" selected>한자 + 병음 + 뜻</option>
+              <option value="hanzi_pinyin">한자 + 병음만</option>
+              <option value="hanzi_only">한자만 (듣기/독해 도전)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 오늘 15분 루틴 & 복습 노트 -->
+    <section id="panel-routine" class="panel">
+      <div class="card">
+        <h2>오늘 15분 왕초보 학습 루틴</h2>
+        <div class="routine-step"><strong>0~4분 · 성조 &amp; 3성 연음:</strong> mā/má/mǎ/mà와 你好(ní hǎo) 연음 소리 듣기</div>
+        <div class="routine-step"><strong>4~9분 · 손글씨 한자:</strong> 一, 二, 三, 我, 你, 好, 喝, 吃 격자 따라 쓰기</div>
+        <div class="routine-step"><strong>9~13분 · 따라 말하기:</strong> 기초 인사·동작 표현 듣고 입으로 소리 내기</div>
+        <div class="routine-step"><strong>13~15분 · 복습 노트 점검:</strong> 헷갈린 표현을 모아 다시 듣고 말하기</div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="switchTab('tones')">1단계 성조부터 시작</button>
+          <button class="btn accent" onclick="switchTab('write')">2단계 손글씨로 이동</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>오답·복습 노트</h2>
+        <p class="sub-desc">헷갈리거나 다시 연습할 표현을 저장해 두고 언제든 꺼내 볼 수 있습니다.</p>
+        <ul id="reviewNoteList" class="note-list"></ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const drills = [
+      {
+        label: "3성 연음 (你好)",
+        hanzi: "你好",
+        pinyin: "nǐ hǎo → ní hǎo",
+        ko: "니 하오 (안녕)",
+        tip: "3성(ˇ) 두 개가 연달아 오면 앞의 'nǐ'가 2성(ˊ)처럼 올라가는 소리('ní')로 자연스럽게 이어집니다."
+      },
+      {
+        label: "3성 연음 (很想你)",
+        hanzi: "很想你",
+        pinyin: "hěn xiǎng nǐ → hén xiáng nǐ",
+        ko: "헌 시앙 니 (많이 보고 싶어)",
+        tip: "앞부분 'hěn xiǎng'의 3성들이 이어질 때 앞 음절을 올라가는 2성 느낌으로 발음하면 부드럽습니다."
+      },
+      {
+        label: "권설음 zh / ch / sh",
+        hanzi: "吃",
+        pinyin: "chī",
+        ko: "츠 (먹다)",
+        tip: "혀끝을 살짝 말아 입천장 뒤쪽 근처에 가까이 대되, 닿지는 않게 두고 바람을 내보내며 발음합니다."
+      },
+      {
+        label: "권설음 r & ü 발음",
+        hanzi: "女",
+        pinyin: "nǚ",
+        ko: "뉘 (여자)",
+        tip: "'ü'는 '이(i)' 입 모양에서 입술을 동그랗게 오므린 소리를 냅니다. 'r'은 혀를 말아 부드럽게 울립니다."
+      }
+    ];
+
+    const hanziPack = [
+      { char: "一", pinyin: "yī (1성)", meaning: "하나, 일", strokes: 1, guide: "왼쪽에서 오른쪽으로 수평선 1획을 반듯하게 긋습니다." },
+      { char: "二", pinyin: "èr (4성)", meaning: "둘, 이", strokes: 2, guide: "위쪽 가로획을 짧게, 아래쪽 가로획을 조금 더 길게 긋습니다." },
+      { char: "三", pinyin: "sān (1성)", meaning: "셋, 삼", strokes: 3, guide: "위·중간·아래 가로획 세 개를 간격을 맞춰 긋고 마지막 획을 길게 뺍니다." },
+      { char: "我", pinyin: "wǒ (3성)", meaning: "나, 우리", strokes: 7, guide: "왼쪽 획과 가로획을 먼저 긋고, 가운데 세로/삐침·오른쪽 꺾임 획 순으로 이어 씁니다." },
+      { char: "你", pinyin: "nǐ (3성)", meaning: "너, 당신", strokes: 7, guide: "왼쪽 사람인변(亻)을 먼저 쓰고, 오른쪽 위·아래 획을 균형 있게 채웁니다." },
+      { char: "好", pinyin: "hǎo (3성)", meaning: "좋다, 안녕하다", strokes: 6, guide: "왼쪽 여자 女 획을 먼저 완성하고, 오른쪽 아들 子 획을 나란히 씁니다." },
+      { char: "喝", pinyin: "hē (1성)", meaning: "마시다", strokes: 12, guide: "왼쪽 입 구(口)를 작게 쓰고, 오른쪽 위·아래 획을 차분히 채워 넣습니다." },
+      { char: "吃", pinyin: "chī (1성)", meaning: "먹다", strokes: 6, guide: "왼쪽 입 구(口)를 쓰고, 오른쪽 걸을 을(乙) 모양 획을 뻗어 마무리합니다." }
+    ];
+
+    const phrases = [
+      { hanzi: "你好！", pinyin: "ní hǎo!", ko: "안녕하세요!" },
+      { hanzi: "谢谢！", pinyin: "xiè xie!", ko: "감사합니다!" },
+      { hanzi: "我想喝水。", pinyin: "wǒ xiǎng hē shuǐ.", ko: "저는 물을 마시고 싶어요." },
+      { hanzi: "我们吃饭吧。", pinyin: "wǒ men chī fàn ba.", ko: "우리 밥 먹어요." }
+    ];
+
+    let currentDrillIdx = 0;
+    let currentHanziIdx = 0;
+    let currentPhraseIdx = 0;
+    let showGuide = true;
+    let strokes = [];
+    let currentStroke = [];
+    let isDrawing = false;
+
+    const canvas = document.getElementById("handCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function getSpeed() {
+      const el = document.getElementById("cfgSpeed");
+      return el ? parseFloat(el.value) : 0.8;
+    }
+
+    function speakChinese(text, customRate) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-CN";
+      utter.rate = customRate || getSpeed();
+      window.speechSynthesis.speak(utter);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".panel").forEach((p) => {
+        p.classList.toggle("active", p.id === "panel-" + tabName);
+      });
+      if (tabName === "write") {
+        renderCanvas();
+      }
+    }
+
+    function startChoice(mode) {
+      if (mode === "routine") switchTab("routine");
+      else if (mode === "tones") switchTab("tones");
+      else if (mode === "write") switchTab("write");
+    }
+
+    function renderDrills() {
+      const wrap = document.getElementById("drillChips");
+      wrap.innerHTML = "";
+      drills.forEach((d, i) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (i === currentDrillIdx ? " active" : "");
+        btn.textContent = d.label;
+        btn.onclick = () => {
+          currentDrillIdx = i;
+          renderDrills();
+        };
+        wrap.appendChild(btn);
+      });
+      const item = drills[currentDrillIdx];
+      document.getElementById("drillDetail").innerHTML = `
+        <div class="hanzi-big">${item.hanzi} <span style="font-size:15px;font-weight:600;color:#1d4ed8;">[${item.pinyin}]</span></div>
+        <div style="margin-bottom:6px;"><strong>뜻·발음:</strong> ${item.ko}</div>
+        <div style="margin-bottom:8px;">${item.tip}</div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="speakChinese('${item.hanzi}', getSpeed())">발음 듣기</button>
+          <button class="btn" onclick="speakChinese('${item.hanzi}', 0.6)">0.6x 느리게 듣기</button>
+          <button class="btn" onclick="addNote('${item.hanzi}', '${item.pinyin}', '${item.ko}')">복습노트 저장</button>
+        </div>
+      `;
+    }
+
+    function renderHanziChips() {
+      const wrap = document.getElementById("hanziChips");
+      wrap.innerHTML = "";
+      hanziPack.forEach((h, i) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (i === currentHanziIdx ? " active" : "");
+        btn.textContent = h.char + " (" + h.meaning.split(",")[0] + ")";
+        btn.onclick = () => {
+          currentHanziIdx = i;
+          strokes = [];
+          document.getElementById("writeFeedback").style.display = "none";
+          renderHanziChips();
+          renderHanziMeta();
+          renderCanvas();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderHanziMeta() {
+      const h = hanziPack[currentHanziIdx];
+      document.getElementById("hanziMeta").innerHTML = `
+        <div><strong style="font-size:20px;">${h.char}</strong> · <strong>${h.pinyin}</strong> · 뜻: <strong>${h.meaning}</strong> (${h.strokes}획)</div>
+        <div class="small-muted" style="margin-top:4px;">${h.guide}</div>
+      `;
+    }
+
+    function drawGrid() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.save();
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(1, 1, w - 2, h - 2);
+
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 0);
+      ctx.lineTo(w / 2, h);
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(w, h);
+      ctx.moveTo(w, 0);
+      ctx.lineTo(0, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (showGuide) {
+        const char = hanziPack[currentHanziIdx].char;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.24)";
+        ctx.font = "180px 'Noto Sans SC', 'PingFang SC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(char, w / 2, h / 2 + 6);
+      }
+      ctx.restore();
+    }
+
+    function renderCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      ctx.save();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const all = [...strokes];
+      if (currentStroke.length > 0) all.push(currentStroke);
+
+      all.forEach((stroke) => {
+        if (stroke.length === 0) return;
+        ctx.beginPath();
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) {
+          ctx.lineTo(stroke[i].x, stroke[i].y);
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function getPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      isDrawing = true;
+      currentStroke = [getPoint(e)];
+      renderCanvas();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDrawing) return;
+      e.preventDefault();
+      currentStroke.push(getPoint(e));
+      renderCanvas();
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (currentStroke.length > 0) {
+        strokes.push(currentStroke);
+        currentStroke = [];
+      }
+      renderCanvas();
+    });
+
+    function toggleGuide() {
+      showGuide = !showGuide;
+      renderCanvas();
+    }
+
+    function undoStroke() {
+      strokes.pop();
+      renderCanvas();
+    }
+
+    function clearCanvas() {
+      strokes = [];
+      currentStroke = [];
+      document.getElementById("writeFeedback").style.display = "none";
+      renderCanvas();
+    }
+
+    function checkHandwriting() {
+      const box = document.getElementById("writeFeedback");
+      const h = hanziPack[currentHanziIdx];
+      box.style.display = "block";
+      if (strokes.length === 0) {
+        box.innerHTML = "아직 획이 입력되지 않았어요. 격자 위에서 손가락이나 마우스로 <strong>" + h.char + "</strong>를 먼저 써보세요.";
+        return;
+      }
+      const diff = Math.abs(strokes.length - h.strokes);
+      const msg = diff === 0
+        ? "획 수(" + strokes.length + "획)가 기준(" + h.strokes + "획)과 잘 맞았어요! " + h.guide
+        : "현재 " + strokes.length + "획으로 작성하셨어요(참고 기준 " + h.strokes + "획). " + h.guide;
+      box.innerHTML = "<strong>손글씨 검토 (" + h.char + "):</strong> " + msg;
+    }
+
+    function renderPhrases() {
+      const guideMode = document.getElementById("cfgGuide") ? document.getElementById("cfgGuide").value : "all";
+      const wrap = document.getElementById("phraseList");
+      wrap.innerHTML = "";
+      phrases.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "phrase-card";
+        let subHtml = "";
+        if (guideMode === "all") {
+          subHtml = `<div style="color:#1d4ed8;font-weight:600;">${p.pinyin}</div><div class="small-muted">${p.ko}</div>`;
+        } else if (guideMode === "hanzi_pinyin") {
+          subHtml = `<div style="color:#1d4ed8;font-weight:600;">${p.pinyin}</div>`;
+        }
+        div.innerHTML = `
+          <div class="hanzi-big">${p.hanzi}</div>
+          ${subHtml}
+          <div class="btn-row">
+            <button class="btn primary" onclick="currentPhraseIdx=${idx};speakChinese('${p.hanzi}', getSpeed())">듣기</button>
+            <button class="btn" onclick="currentPhraseIdx=${idx};speakChinese('${p.hanzi}', 0.6)">느리게 듣기</button>
+            <button class="btn" onclick="addNote('${p.hanzi}', '${p.pinyin}', '${p.ko}')">복습노트 저장</button>
+          </div>
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    function saveCurrentPhraseToNote() {
+      const p = phrases[currentPhraseIdx];
+      addNote(p.hanzi, p.pinyin, p.ko);
+    }
+
+    function startSpeechInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const box = document.getElementById("speakFeedback");
+      if (!SpeechRec) {
+        box.style.display = "block";
+        box.innerHTML = "이 브라우저에서는 자동 마이크 인식이 지원되지 않을 수 있어요. 아래 입력칸에 발음한 중국어 문장을 적고 [발음·성조 피드백 보기]를 눌러주세요.";
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "zh-CN";
+      rec.interimResults = false;
+      rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("spokenResultInput").value = transcript;
+        evaluateSpeech();
+      };
+      rec.onerror = () => {
+        box.style.display = "block";
+        box.innerHTML = "마이크 권한을 확인하거나 입력칸에 직접 문장을 적어 테스트해 보세요.";
+      };
+      rec.start();
+    }
+
+    function evaluateSpeech() {
+      const val = document.getElementById("spokenResultInput").value.trim();
+      const target = phrases[currentPhraseIdx];
+      const box = document.getElementById("speakFeedback");
+      box.style.display = "block";
+      if (!val) {
+        box.innerHTML = "확인할 문장을 말하거나 입력칸에 적어주세요.";
+        return;
+      }
+      const matched = val.replace(/[！。？，\s]/g, "").includes(target.hanzi.replace(/[！。？，\s]/g, ""));
+      box.innerHTML = matched
+        ? `<strong>잘 하셨어요!</strong> 인식된 문장: <b>${val}</b> · 목표 표현(${target.hanzi} / ${target.pinyin})과 일치합니다. 성조 높낮이를 한 번 더 천천히 따라 읽어보세요.`
+        : `<strong>발음·성조 팁:</strong> 인식된 문장: <b>${val}</b> · 목표 표현은 <b>${target.hanzi}</b> (${target.pinyin} · ${target.ko})입니다. 소리를 먼저 듣고 한 음절씩 끊어 따라 말해 보세요.`;
+    }
+
+    function saveSettings() {
+      const speed = document.getElementById("cfgSpeed").value;
+      const guide = document.getElementById("cfgGuide").value;
+      localStorage.setItem("cn_tutor_cfg", JSON.stringify({ speed, guide }));
+      renderPhrases();
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem("cn_tutor_cfg");
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.speed) document.getElementById("cfgSpeed").value = cfg.speed;
+        if (cfg.guide) document.getElementById("cfgGuide").value = cfg.guide;
+      } catch (e) {}
+    }
+
+    function getNotes() {
+      try {
+        return JSON.parse(localStorage.getItem("cn_tutor_notes") || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function addNote(hanzi, pinyin, ko) {
+      const notes = getNotes();
+      if (!notes.some((n) => n.hanzi === hanzi)) {
+        notes.unshift({ hanzi, pinyin, ko });
+        localStorage.setItem("cn_tutor_notes", JSON.stringify(notes));
+      }
+      renderNotes();
+      alert("복습 노트에 저장되었습니다: " + hanzi);
+    }
+
+    function deleteNote(idx) {
+      const notes = getNotes();
+      notes.splice(idx, 1);
+      localStorage.setItem("cn_tutor_notes", JSON.stringify(notes));
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const list = document.getElementById("reviewNoteList");
+      const notes = getNotes();
+      if (notes.length === 0) {
+        list.innerHTML = '<li class="small-muted">아직 저장된 복습 항목이 없습니다. 성조·손글씨·말하기 화면에서 저장해 보세요.</li>';
+        return;
+      }
+      list.innerHTML = "";
+      notes.forEach((n, idx) => {
+        const li = document.createElement("li");
+        li.className = "note-item";
+        li.innerHTML = `
+          <div>
+            <strong>${n.hanzi}</strong> <span style="color:#1d4ed8;">${n.pinyin}</span>
+            <div class="small-muted">${n.ko}</div>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="speakChinese('${n.hanzi}', getSpeed())">듣기</button>
+            <button class="btn warn" onclick="deleteNote(${idx})">삭제</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    loadSettings();
+    renderDrills();
+    renderHanziChips();
+    renderHanziMeta();
+    renderCanvas();
+    renderPhrases();
+    renderNotes();
+  </script>
+</body>
+</html>
