@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>보컬 연습 코치 (노래방 가사 · 리듬 · 장르별 AI 자동 평가)</title>
+  <style>
+    :root {
+      --bg: #070b14; --card: #111827; --card-2: #0b1220;
+      --text: #f8fafc; --muted: #94a3b8; --border: #253247;
+      --primary: #38bdf8; --primary-dark: #0284c7;
+      --accent: #34d399; --warn: #fbbf24; --danger: #f87171; --purple: #a78bfa;
+      --karaoke: #fde047;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 52px;
+    }
+    .wrap { max-width: 600px; margin: 0 auto; padding: 12px; }
+    .hero {
+      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hero h1 { margin: 0; font-size: 18px; font-weight: 800; }
+    .ai-badge {
+      background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    }
+    .hero p { margin: 5px 0 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.92); }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 5px; margin-bottom: 10px; position: sticky; top: 6px; z-index: 20;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 700; font-size: 12.5px; padding: 10px 4px;
+      border-radius: 10px; min-height: 44px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary-dark); color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 10px;
+    }
+    .card h2 { margin: 0 0 6px 0; font-size: 15.5px; font-weight: 800; }
+    .desc { margin: 0 0 10px 0; font-size: 12.5px; color: var(--muted); }
+
+    /* 장르 선택 버튼 */
+    .genre-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .genre-btn {
+      border: 1px solid var(--border); background: var(--card-2); color: var(--muted);
+      border-radius: 10px; padding: 9px 4px; font-size: 12px; font-weight: 800;
+      cursor: pointer; min-height: 42px; text-align: center;
+    }
+    .genre-btn.active {
+      background: rgba(56, 189, 248, 0.2); border-color: var(--primary); color: #e0f2fe;
+    }
+
+    /* 노래방 전광판 */
+    .karaoke-stage {
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #020617 75%);
+      border: 1.5px solid #334155; border-radius: 16px; padding: 14px 12px;
+      margin-bottom: 10px; text-align: center; position: relative; overflow: hidden;
+    }
+    .karaoke-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; color: #94a3b8; margin-bottom: 8px; gap: 6px; flex-wrap: wrap;
+    }
+    .genre-pill {
+      background: rgba(167, 139, 250, 0.2); color: #ddd6fe;
+      padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 11px;
+    }
+    .beat-strip {
+      display: flex; justify-content: center; align-items: center; gap: 8px;
+      margin: 6px 0 12px 0;
+    }
+    .beat-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1e293b; border: 2px solid #334155; color: #64748b;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900; transition: transform 0.08s ease, background 0.08s ease;
+    }
+    .beat-dot.strong { border-color: #64748b; }
+    .beat-dot.on {
+      background: var(--karaoke); border-color: #fff; color: #0f172a;
+      transform: scale(1.2); box-shadow: 0 0 14px rgba(253, 224, 71, 0.75);
+    }
+    .beat-dot.on.strong {
+      background: #34d399; box-shadow: 0 0 16px rgba(52, 211, 153, 0.85);
+    }
+    .beat-label { font-size: 11px; color: #94a3b8; margin-left: 4px; font-weight: 700; }
+
+    .k-line {
+      min-height: 46px; display: flex; flex-wrap: wrap; justify-content: center;
+      align-items: center; gap: 6px 8px; padding: 4px 2px;
+    }
+    .k-word {
+      position: relative; font-size: 24px; font-weight: 900; letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.38); line-height: 1.3;
+      transition: transform 0.1s ease, color 0.1s ease;
+    }
+    .k-word.done { color: var(--karaoke); text-shadow: 0 0 10px rgba(253, 224, 71, 0.35); }
+    .k-word.now {
+      color: #ffffff; transform: scale(1.1);
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.9), 0 0 4px var(--karaoke);
+      border-bottom: 3px solid var(--karaoke);
+    }
+    .k-next {
+      font-size: 14.5px; font-weight: 600; color: #64748b; margin-top: 8px;
+      min-height: 22px;
+    }
+    .k-countdown {
+      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.82);
+      display: none; align-items: center; justify-content: center;
+      font-size: 46px; font-weight: 900; color: var(--karaoke); z-index: 5;
+    }
+    .k-countdown.show { display: flex; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: #0b1220; color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700;
+      min-height: 44px; cursor: pointer; flex: 1 1 auto;
+    }
+    .btn.primary { background: var(--primary-dark); border-color: var(--primary); color: #fff; }
+    .btn.accent { background: #059669; border-color: var(--accent); color: #fff; }
+    .btn.danger { background: rgba(248, 113, 113, 0.14); border-color: var(--danger); color: var(--danger); }
+    .btn.purple { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: #ddd6fe; }
+    .btn:active { transform: scale(0.98); }
+
+    canvas#pitchCanvas {
+      width: 100%; height: 155px; border-radius: 12px;
+      border: 1px solid var(--border); background: #020617; display: block;
+    }
+    .meter-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .meter-box {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; text-align: center;
+    }
+    .meter-label { font-size: 11px; color: var(--muted); }
+    .meter-val { font-size: 14.5px; font-weight: 800; margin-top: 2px; }
+
+    .song-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 7px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .song-item.active { border-color: var(--karaoke); background: rgba(253, 224, 71, 0.08); }
+    .breath-tag {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800;
+    }
+    .b-short { background: rgba(52, 211, 153, 0.18); color: #34d399; }
+    .b-deep  { background: rgba(56, 189, 248, 0.22); color: #38bdf8; }
+    .b-hold  { background: rgba(251, 191, 36, 0.2);  color: #fbbf24; }
+
+    input[type="text"], textarea {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 13.5px; min-height: 44px; font-family: inherit;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .info-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 13px;
+    }
+    .progress-bg { background: #0f172a; border-radius: 999px; height: 9px; overflow: hidden; border: 1px solid var(--border); margin-top: 6px; }
+    .progress-fill { background: linear-gradient(90deg, #38bdf8, #34d399); height: 100%; transition: width 0.3s ease; }
+    .note-list { list-style: none; padding: 0; margin: 8px 0 0 0; }
+    .note-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-top">
+        <h1>보컬 연습 코치</h1>
+        <span class="ai-badge" id="aiDiffBadge">AI 적응 지수: 40 / 100</span>
+      </div>
+      <p>노래방처럼 색이 차오르는 가사 · 1-2-3-4 비트 표시 · 발쾌한 발라드 / 힙합 / 랩 장르 반주</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="sing" onclick="switchTab('sing')">노래방·연습</button>
+      <button class="tab-btn" data-tab="habit" onclick="switchTab('habit')">AI 진단·처방</button>
+      <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">오답노트</button>
+    </div>
+
+    <section id="panel-sing" class="panel active">
+      <div class="card">
+        <div class="genre-row" role="group" aria-label="장르 선택">
+          <button class="genre-btn active" data-genre="all" onclick="selectGenre('all')">전체</button>
+          <button class="genre-btn" data-genre="ballad" onclick="selectGenre('ballad')">발쾌 발라드</button>
+          <button class="genre-btn" data-genre="hiphop" onclick="selectGenre('hiphop')">힙합 그루브</button>
+          <button class="genre-btn" data-genre="rap" onclick="selectGenre('rap')">빠른 랩</button>
+        </div>
+
+        <!-- 노래방 전광판 -->
+        <div class="karaoke-stage">
+          <div class="k-countdown" id="kCountdown"></div>
+          <div class="karaoke-meta">
+            <span><span class="genre-pill" id="kGenrePill">발쾌한 발라드</span> <b id="aiSongTitle"></b></span>
+            <span><b id="aiBpmVal">102</b> BPM · 오차 ±<span id="aiTolVal">53</span>c</span>
+          </div>
+
+          <!-- 실시간 박자(리듬) 표시 -->
+          <div class="beat-strip">
+            <span class="beat-dot strong" id="bDot0">1</span>
+            <span class="beat-dot" id="bDot1">2</span>
+            <span class="beat-dot strong" id="bDot2">3</span>
+            <span class="beat-dot" id="bDot3">4</span>
+            <span class="beat-label" id="beatHint">드럼·베이스 대기</span>
+          </div>
+
+          <!-- 현재 소절 (노래방처럼 어절별 하이라이트) -->
+          <div class="k-line" id="kCurrentLine"></div>
+          <!-- 다음 소절 미리보기 -->
+          <div class="k-next" id="kNextLine"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn accent" id="btnPlayMr" onclick="toggleMelodyMr()">🎵 리듬·반주 시작</button>
+          <button class="btn primary" onclick="startVocalSession()">🎙 녹음·AI 평가</button>
+          <button class="btn danger" onclick="stopVocalSession()">정지·자동조절</button>
+          <button class="btn" id="btnPlayRec" onclick="playRecording()" disabled>🔊 내 녹음</button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <canvas id="pitchCanvas" width="520" height="155"></canvas>
+        </div>
+        <div class="meter-bar">
+          <div class="meter-box"><div class="meter-label">내 음정</div><div class="meter-val" id="liveNote">--</div></div>
+          <div class="meter-box"><div class="meter-label">음정 오차</div><div class="meter-val" id="liveDiff">--</div></div>
+          <div class="meter-box"><div class="meter-label">평가 점수</div><div class="meter-val" id="liveScore">0점</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <h2 style="margin:0;">장르별 연습곡 목록</h2>
+          <span id="micStatus" style="font-size:11.5px;color:#38bdf8;font-weight:700;">대기 중</span>
+        </div>
+        <div class="progress-bg" style="margin-bottom:10px;"><div class="progress-fill" id="aiProgressFill" style="width:40%;"></div></div>
+        <div id="songListBox"></div>
+
+        <div class="info-card" style="margin-top:10px;">
+          <b>내 가사 직접 넣기 (한 줄에 한 소절, 띄어쓰기 단위로 노래방 표시)</b>
+          <textarea id="customLyricsInput" placeholder="예:&#10;오늘 밤 바람을 가르고 달려봐&#10;리듬에 몸을 맡겨 흔들어 봐"></textarea>
+          <div class="btn-row">
+            <button class="btn purple" onclick="applyCustomLyrics()">내 가사 노래방 적용</button>
+            <button class="btn" onclick="resetToAiSong()">기본 곡으로 돌아가기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-habit" class="panel">
+      <div class="card">
+        <h2>AI 버릇 진단 · 난이도 자동 조절 결과</h2>
+        <p class="desc">부른 음정과 안정감을 분석해 AI 적응 지수(0~100)와 허용 오차를 자동으로 조절합니다.</p>
+        <div id="habitDiagnosisBox" class="info-card">
+          아직 평가 기록이 없습니다. <b>노래방·연습</b> 탭에서 반주에 맞춰 한 소절 이상 부른 뒤 <b>정지·자동조절</b>을 눌러보세요.
+        </div>
+        <div class="btn-row">
+          <button class="btn accent" onclick="saveDiagnosisToNote()">수정 처방 오답노트 저장</button>
+          <button class="btn" onclick="switchTab('sing')">노래방으로 돌아가기</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-notes" class="panel">
+      <div class="card">
+        <h2>보컬 오답노트</h2>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <input type="text" id="customNoteInput" placeholder="고칠 버릇이나 리듬 메모를 적어 추가하세요" />
+          <button class="btn primary" onclick="addCustomNote()">추가</button>
+        </div>
+        <ul id="vocalNoteList" class="note-list"></ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const songBank = [
+      {
+        id: "ballad1", genre: "ballad", genreLabel: "발쾌한 발라드",
+        title: "햇살을 밟고 달려", bpm: 102,
+        lines: [
+          { text: "창문 너머 바람이 불어와", breath: "V", breathLabel: "짧은 숨", note: "C4", freq: 261.63, melody: [261.63, 329.63, 392.00, 329.63] },
+          { text: "무거운 하루를 훌훌 털어내", breath: "VV", breathLabel: "깊은 숨", note: "D4", freq: 293.66, melody: [293.66, 349.23, 440.00, 392.00] },
+          { text: "가슴 펴고 웃으며 걸어가", breath: "V", breathLabel: "짧은 숨", note: "E4", freq: 329.63, melody: [329.63, 392.00, 440.00, 523.25] },
+          { text: "오늘의 주인공은 바로 나야", breath: "H", breathLabel: "울림 유지", note: "G4", freq: 392.00, melody: [440.00, 392.00, 329.63, 261.63] }
+        ]
+      },
+      {
+        id: "ballad2", genre: "ballad", genreLabel: "발쾌한 발라드",
+        title: "노을빛 하이웨이", bpm: 112,
+        lines: [
+          { text: "붉은 노을 아래 시동을 걸어", breath: "V", breathLabel: "짧은 숨", note: "D4", freq: 293.66, melody: [293.66, 392.00, 440.00, 392.00] },
+          { text: "창문을 열고서 크게 외쳐봐", breath: "VV", breathLabel: "깊은 숨", note: "E4", freq: 329.63, melody: [329.63, 440.00, 493.88, 440.00] },
+          { text: "멈추지 않을 내 꿈의 속도로", breath: "V", breathLabel: "짧은 숨", note: "F4", freq: 349.23, melody: [392.00, 440.00, 523.25, 493.88] },
+          { text: "별빛까지 끝없이 달려갈게", breath: "H", breathLabel: "긴 여운", note: "G4", freq: 392.00, melody: [523.25, 493.88, 440.00, 392.00] }
+        ]
+      },
+      {
+        id: "hiphop1", genre: "hiphop", genreLabel: "힙합 그루브",
+        title: "리듬 위로 스텝", bpm: 94,
+        lines: [
+          { text: "쿵 짝 비트 위에 어깨를 맡겨", breath: "V", breathLabel: "박자 호흡", note: "A3", freq: 220.00, melody: [220.00, 220.00, 261.63, 246.94] },
+          { text: "흔들림 없이 중심을 잡아봐", breath: "V", breathLabel: "박자 호흡", note: "C4", freq: 261.63, melody: [261.63, 261.63, 293.66, 261.63] },
+          { text: "어제 걱정은 뒤로 던져버려", breath: "VV", breathLabel: "강한 들숨", note: "D4", freq: 293.66, melody: [293.66, 261.63, 220.00, 261.63] },
+          { text: "지금 이 순간 내가 제일 빛나", breath: "H", breathLabel: "그루브 끝음", note: "E4", freq: 329.63, melody: [329.63, 293.66, 261.63, 220.00] }
+        ]
+      },
+      {
+        id: "rap1", genre: "rap", genreLabel: "빠른 랩",
+        title: "타이트 플로우 연습", bpm: 122,
+        lines: [
+          { text: "하나 둘 셋 넷 비트 타며 출발해", breath: "V", breathLabel: "끊어 숨", note: "G3", freq: 196.00, melody: [196.00, 196.00, 220.00, 196.00] },
+          { text: "발음은 또박또박 리듬은 칼같이", breath: "V", breathLabel: "끊어 숨", note: "A3", freq: 220.00, melody: [220.00, 220.00, 246.94, 220.00] },
+          { text: "숨 차기 전에 짧게 채우고 다시 가", breath: "V", breathLabel: "짧은 들숨", note: "B3", freq: 246.94, melody: [246.94, 246.94, 261.63, 246.94] },
+          { text: "마지막 마디까지 정확하게 꽂아봐", breath: "H", breathLabel: "라임 마감", note: "C4", freq: 261.63, melody: [261.63, 246.94, 220.00, 196.00] }
+        ]
+      }
+    ];
+
+    let aiSkill = Number(localStorage.getItem("vocal_skill") || "40");
+    let activeGenre = "all";
+    let customPack = null;
+    let currentSongIdx = 0;
+    let selectedLineIdx = 0;
+    let wordIdx = -1;
+    let mrPlaying = false;
+    let beatTimer = null;
+    let beatStep = 0; // 0,1,2,3 (4박자)
+    let isCountingIn = false;
+
+    let audioCtx = null, analyser = null, micStream = null;
+    let mediaRecorder = null, recordedChunks = [], recordedUrl = null;
+    let rafId = null, pitchHistory = [], centsSamples = [], latestDiagnosis = null;
+    const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    function getActiveSong() {
+      return customPack || songBank[currentSongIdx] || songBank[0];
+    }
+    function getToleranceCents() {
+      return Math.max(25, Math.round(70 - aiSkill * 0.42));
+    }
+
+    function getAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    // 드럼 사운드 합성 (킥 / 스네어 / 하이햇)
+    function playKick() {
+      const ctx = getAudioContext(); if (!ctx) return;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(140, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.32, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.19);
+    }
+    function playSnare() {
+      const ctx = getAudioContext(); if (!ctx) return;
+      const bufSize = Math.floor(ctx.sampleRate * 0.12);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 1800;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.start();
+    }
+    function playHat(vol = 0.06) {
+      const ctx = getAudioContext(); if (!ctx) return;
+      const bufSize = Math.floor(ctx.sampleRate * 0.04);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = "highpass"; filter.frequency.value = 7000;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.start();
+    }
+    function playToneFreq(freq, durationSec = 0.35, type = "triangle", vol = 0.12) {
+      const ctx = getAudioContext(); if (!ctx) return;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + durationSec + 0.03);
+    }
+
+    function selectGenre(g) {
+      activeGenre = g;
+      document.querySelectorAll(".genre-btn").forEach((b) => b.classList.toggle("active", b.dataset.genre === g));
+      if (g !== "all") {
+        const firstIdx = songBank.findIndex((s) => s.genre === g);
+        if (firstIdx >= 0) {
+          customPack = null;
+          currentSongIdx = firstIdx;
+          selectedLineIdx = 0;
+          wordIdx = -1;
+        }
+      }
+      syncAllUi();
+    }
+
+    function pickSongByIdx(idx) {
+      customPack = null;
+      currentSongIdx = idx;
+      selectedLineIdx = 0;
+      wordIdx = -1;
+      if (mrPlaying) { stopMelodyMr(); toggleMelodyMr(); }
+      else syncAllUi();
+    }
+
+    function renderSongList() {
+      const box = document.getElementById("songListBox");
+      box.innerHTML = "";
+      songBank.forEach((s, idx) => {
+        if (activeGenre !== "all" && s.genre !== activeGenre) return;
+        const div = document.createElement("div");
+        div.className = "song-item" + (!customPack && idx === currentSongIdx ? " active" : "");
+        div.innerHTML =
+          `<div><b>${s.title}</b><div style="font-size:11.5px;color:#94a3b8;">${s.genreLabel} · ${s.bpm} BPM</div></div>` +
+          `<span class="breath-tag b-deep">${s.bpm} BPM</span>`;
+        div.onclick = () => pickSongByIdx(idx);
+        box.appendChild(div);
+      });
+    }
+
+    function renderKaraokeLines() {
+      const song = getActiveSong();
+      const line = song.lines[selectedLineIdx] || song.lines[0];
+      const next = song.lines[selectedLineIdx + 1] || song.lines[0];
+      const words = line.text.split(/\s+/).filter(Boolean);
+      const curEl = document.getElementById("kCurrentLine");
+      curEl.innerHTML = "";
+      words.forEach((w, i) => {
+        const span = document.createElement("span");
+        span.className = "k-word";
+        if (i < wordIdx) span.classList.add("done");
+        else if (i === wordIdx) span.classList.add("now");
+        span.textContent = w;
+        curEl.appendChild(span);
+      });
+      document.getElementById("kNextLine").textContent = "다음: " + next.text + "  [" + next.breathLabel + "]";
+    }
+
+    function updateBeatDots(step, label) {
+      for (let i = 0; i < 4; i++) {
+        const d = document.getElementById("bDot" + i);
+        if (d) d.classList.toggle("on", i === step);
+      }
+      if (label) document.getElementById("beatHint").textContent = label;
+    }
+
+    function syncAllUi() {
+      const song = getActiveSong();
+      document.getElementById("aiDiffBadge").textContent = "AI 적응 지수: " + aiSkill + " / 100";
+      document.getElementById("kGenrePill").textContent = song.genreLabel;
+      document.getElementById("aiSongTitle").textContent = song.title;
+      document.getElementById("aiBpmVal").textContent = song.bpm;
+      document.getElementById("aiTolVal").textContent = getToleranceCents();
+      document.getElementById("aiProgressFill").style.width = aiSkill + "%";
+      renderSongList();
+      renderKaraokeLines();
+      drawPitchCanvas();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab));
+      if (tab === "sing") drawPitchCanvas();
+    }
+
+    function stopMelodyMr() {
+      mrPlaying = false; isCountingIn = false;
+      clearInterval(beatTimer); beatTimer = null;
+      wordIdx = -1;
+      updateBeatDots(-1, "드럼·베이스 대기");
+      const cd = document.getElementById("kCountdown");
+      if (cd) cd.classList.remove("show");
+      const btn = document.getElementById("btnPlayMr");
+      if (btn) btn.textContent = "🎵 리듬·반주 시작";
+      renderKaraokeLines();
+    }
+
+    function playGenreBeat(genre, step, line) {
+      const mel = line.melody || [line.freq];
+      const f = mel[step % mel.length];
+      if (genre === "rap") {
+        // 힙합/랩 타이트 비트
+        if (step === 0 || step === 2) playKick();
+        if (step === 1 || step === 3) playSnare();
+        playHat(0.08);
+        setTimeout(() => playHat(0.05), 110);
+        playToneFreq(f * 0.5, 0.22, "sawtooth", 0.05);
+      } else if (genre === "hiphop") {
+        // 힙합 그루브
+        if (step === 0) playKick();
+        if (step === 2) { playKick(); setTimeout(playKick, 160); }
+        if (step === 1 || step === 3) playSnare();
+        playHat(0.07);
+        playToneFreq(f * 0.5, 0.3, "triangle", 0.09);
+      } else {
+        // 발쾌한 발라드 (드럼 + 멜로디 가이드)
+        if (step === 0 || step === 2) playKick();
+        if (step === 1 || step === 3) playSnare();
+        playHat(0.05);
+        playToneFreq(f * 0.5, 0.42, "sine", 0.09);
+        playToneFreq(f, 0.36, "triangle", 0.13);
+      }
+    }
+
+    function toggleMelodyMr() {
+      if (mrPlaying || isCountingIn) { stopMelodyMr(); return; }
+      const song = getActiveSong();
+      const beatMs = Math.round((60 / song.bpm) * 1000);
+      const btn = document.getElementById("btnPlayMr");
+      if (btn) btn.textContent = "⏹ 반주 멈추기";
+
+      // 노래방 4-3-2-1 카운트인
+      isCountingIn = true;
+      let count = 4;
+      const cd = document.getElementById("kCountdown");
+      cd.classList.add("show");
+      cd.textContent = count;
+      playHat(0.12);
+
+      const countTimer = setInterval(() => {
+        if (!isCountingIn) { clearInterval(countTimer); return; }
+        count--;
+        if (count > 0) {
+          cd.textContent = count;
+          playHat(0.12);
+        } else {
+          clearInterval(countTimer);
+          cd.classList.remove("show");
+          isCountingIn = false;
+          mrPlaying = true;
+          beatStep = 0;
+          selectedLineIdx = 0;
+          wordIdx = 0;
+          startMainLoop(song, beatMs);
+        }
+      }, beatMs);
+    }
+
+    function startMainLoop(song, beatMs) {
+      const tick = () => {
+        if (!mrPlaying) return;
+        const line = song.lines[selectedLineIdx];
+        const words = line.text.split(/\s+/).filter(Boolean);
+        const step = beatStep % 4;
+        // 4박자 안에 어절이 딱 맞게 차오르도록 매핑
+        wordIdx = Math.min(words.length - 1, Math.floor((step / 4) * words.length));
+        const hint = step === 0 ? "강박 (1)" : step === 2 ? "중강박 (3)" : "약박 (" + (step + 1) + ")";
+        updateBeatDots(step, hint);
+        renderKaraokeLines();
+        drawPitchCanvas();
+        playGenreBeat(song.genre, step, line);
+
+        beatStep++;
+        if (beatStep % 4 === 0) {
+          selectedLineIdx = (selectedLineIdx + 1) % song.lines.length;
+        }
+      };
+      tick();
+      beatTimer = setInterval(tick, beatMs);
+    }
+
+    function applyCustomLyrics() {
+      const raw = document.getElementById("customLyricsInput").value;
+      const lines = raw.split("\n").map((s) => s.trim()).filter(Boolean);
+      if (lines.length === 0) return;
+      const genre = activeGenre === "rap" ? "rap" : activeGenre === "hiphop" ? "hiphop" : "ballad";
+      const bpm = genre === "rap" ? 120 : genre === "hiphop" ? 94 : 104;
+      const freqs = [261.63, 293.66, 329.63, 349.23, 392.00], notes = ["C4", "D4", "E4", "F4", "G4"];
+      customPack = {
+        id: "custom", genre,
+        genreLabel: genre === "rap" ? "빠른 랩" : genre === "hiphop" ? "힙합 그루브" : "발쾌한 발라드",
+        title: "내 가사 노래방", bpm,
+        lines: lines.map((txt, idx) => {
+          const f = freqs[idx % freqs.length];
+          return { text: txt, breath: idx % 2 === 0 ? "V" : "VV", breathLabel: idx % 2 === 0 ? "짧은 숨" : "깊은 숨", note: notes[idx % 5], freq: f, melody: [f, f * 1.122, f * 1.26, f] };
+        })
+      };
+      selectedLineIdx = 0; wordIdx = -1;
+      syncAllUi();
+    }
+    function resetToAiSong() { customPack = null; selectedLineIdx = 0; wordIdx = -1; syncAllUi(); }
+
+    function freqToNoteInfo(freq) {
+      const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+      return { note: noteNames[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1) };
+    }
+    function autoCorrelate(buf, sampleRate) {
+      let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length); if (rms < 0.01) return -1;
+      let bestOffset = -1, bestCorr = 0;
+      const maxSamples = Math.floor(sampleRate / 70), minSamples = Math.floor(sampleRate / 900);
+      for (let offset = minSamples; offset < maxSamples; offset++) {
+        let corr = 0; for (let i = 0; i < buf.length - offset; i++) corr += buf[i] * buf[i + offset];
+        corr /= (buf.length - offset);
+        if (corr > bestCorr) { bestCorr = corr; bestOffset = offset; }
+      }
+      if (bestCorr < 0.25 || bestOffset <= 0) return -1;
+      return sampleRate / bestOffset;
+    }
+
+    function drawPitchCanvas() {
+      const canvas = document.getElementById("pitchCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const song = getActiveSong();
+      const targetFreq = (song.lines[selectedLineIdx] || song.lines[0]).freq;
+      const freqToY = (f) => {
+        const clamped = Math.max(110, Math.min(620, f));
+        const ratio = (Math.log2(clamped) - Math.log2(110)) / (Math.log2(620) - Math.log2(110));
+        return h - 20 - ratio * (h - 40);
+      };
+      const targetY = freqToY(targetFreq);
+      ctx.save();
+      ctx.strokeStyle = "#34d399"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, targetY); ctx.lineTo(w, targetY); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = "#34d399"; ctx.font = "12px sans-serif";
+      ctx.fillText("목표 기준음: " + (song.lines[selectedLineIdx] || song.lines[0]).note, 10, targetY - 6);
+      if (pitchHistory.length > 1) {
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.beginPath();
+        pitchHistory.forEach((f, idx) => {
+          const x = (idx / Math.max(1, pitchHistory.length - 1)) * (w - 20) + 10;
+          const y = freqToY(f);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    async function startVocalSession() {
+      const statusEl = document.getElementById("micStatus");
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { statusEl.textContent = "마이크 미지원"; return; }
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = getAudioContext();
+        const src = ctx.createMediaStreamSource(micStream);
+        analyser = ctx.createAnalyser(); analyser.fftSize = 2048; src.connect(analyser);
+        recordedChunks = [];
+        if (typeof MediaRecorder !== "undefined") {
+          mediaRecorder = new MediaRecorder(micStream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: (mediaRecorder && mediaRecorder.mimeType) || "audio/webm" });
+            recordedUrl = URL.createObjectURL(blob);
+            document.getElementById("btnPlayRec").disabled = false;
+          };
+          mediaRecorder.start();
+        }
+        pitchHistory = []; centsSamples = [];
+        statusEl.textContent = "녹음·AI 평가 중";
+        const buf = new Float32Array(analyser.fftSize);
+        const tol = getToleranceCents();
+        const tick = () => {
+          analyser.getFloatTimeDomainData(buf);
+          const freq = autoCorrelate(buf, ctx.sampleRate);
+          if (freq > 0) {
+            const info = freqToNoteInfo(freq);
+            const targetFreq = (getActiveSong().lines[selectedLineIdx] || getActiveSong().lines[0]).freq;
+            const relCents = Math.round(1200 * Math.log2(freq / targetFreq));
+            document.getElementById("liveNote").textContent = info.note;
+            document.getElementById("liveDiff").textContent = (relCents >= 0 ? "+" : "") + relCents + "c";
+            pitchHistory.push(freq); centsSamples.push(relCents);
+            if (pitchHistory.length > 100) pitchHistory.shift();
+            if (centsSamples.length > 200) centsSamples.shift();
+            const within = centsSamples.filter((c) => Math.abs(c) <= tol).length;
+            document.getElementById("liveScore").textContent = Math.round((within / centsSamples.length) * 100) + "점";
+          }
+          drawPitchCanvas();
+          rafId = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) { statusEl.textContent = "마이크 권한 필요"; }
+    }
+
+    function stopVocalSession() {
+      stopMelodyMr();
+      if (rafId) cancelAnimationFrame(rafId);
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      if (micStream) micStream.getTracks().forEach((t) => t.stop());
+      document.getElementById("micStatus").textContent = "AI 평가 완료";
+      evaluateAndAdapt(); switchTab("habit");
+    }
+
+    function playRecording() { if (recordedUrl) new Audio(recordedUrl).play(); }
+
+    function evaluateAndAdapt() {
+      const box = document.getElementById("habitDiagnosisBox");
+      if (centsSamples.length < 4) {
+        box.innerHTML = "음정 데이터가 아직 적어요. 반주에 맞춰 2~3초 이상 불러본 뒤 다시 정지해 주세요.";
+        return;
+      }
+      const tol = getToleranceCents();
+      const within = centsSamples.filter((c) => Math.abs(c) <= tol).length;
+      const score = Math.round((within / centsSamples.length) * 100);
+      const prevSkill = aiSkill;
+      if (score >= 80) aiSkill = Math.min(100, aiSkill + 10);
+      else if (score >= 55) aiSkill = Math.min(100, aiSkill + 4);
+      else aiSkill = Math.max(0, aiSkill - 8);
+      localStorage.setItem("vocal_skill", String(aiSkill));
+      const delta = aiSkill - prevSkill;
+      const tail = centsSamples.slice(-Math.max(2, Math.floor(centsSamples.length * 0.25)));
+      const tailAvg = tail.reduce((a, b) => a + b, 0) / tail.length;
+      const spread = Math.max(...centsSamples) - Math.min(...centsSamples);
+
+      let habit = "", fix = "";
+      if (tailAvg < -45) {
+        habit = "끝음에서 음정이 아래로 처지는 경향이 보입니다.";
+        fix = "처방: 비트 3·4박째에 숨을 놓지 말고 배 지지력으로 끝음까지 밀어 보세요.";
+      } else if (spread > 180) {
+        habit = "소절 안에서 음정 흔들림 폭이 큽니다.";
+        fix = "처방: 노란색 어절 하이라이트 박자에 맞춰 한 음절씩 정확히 짚어 보세요.";
+      } else {
+        habit = "리듬과 음정 중심이 안정적입니다!";
+        fix = "처방: AI 적응 지수를 올렸습니다. 다음에는 더 빠른 힙합·랩 장르에도 도전해 보세요.";
+      }
+      latestDiagnosis = "[" + score + "점] " + habit + " / " + fix;
+      box.innerHTML =
+        `<div style="font-weight:800;color:#38bdf8;margin-bottom:6px;">이번 평가 점수: ${score}점 · AI 적응 지수 ${prevSkill} → ${aiSkill} (${delta >= 0 ? "+" : ""}${delta})</div>` +
+        `<div style="margin-bottom:6px;"><b>진단:</b> ${habit}</div>` +
+        `<div style="color:#34d399;font-weight:600;">${fix}</div>`;
+      syncAllUi();
+    }
+
+    function saveDiagnosisToNote() {
+      if (!latestDiagnosis) return;
+      saveVocalNoteText(latestDiagnosis); alert("오답노트에 저장되었습니다.");
+    }
+    function getVocalNotes() { try { return JSON.parse(localStorage.getItem("vocal_notes") || "[]"); } catch (e) { return []; } }
+    function saveVocalNoteText(text) {
+      if (!text) return;
+      const notes = getVocalNotes(); notes.unshift({ text, date: new Date().toLocaleDateString("ko-KR") });
+      localStorage.setItem("vocal_notes", JSON.stringify(notes)); renderVocalNotes();
+    }
+    function addCustomNote() {
+      const inp = document.getElementById("customNoteInput"); if (!inp.value.trim()) return;
+      saveVocalNoteText(inp.value.trim()); inp.value = "";
+    }
+    function deleteVocalNote(idx) {
+      const notes = getVocalNotes(); notes.splice(idx, 1);
+      localStorage.setItem("vocal_notes", JSON.stringify(notes)); renderVocalNotes();
+    }
+    function renderVocalNotes() {
+      const list = document.getElementById("vocalNoteList");
+      const notes = getVocalNotes();
+      if (notes.length === 0) { list.innerHTML = '<li style="color:#94a3b8;font-size:12.5px;">저장된 보컬 오답노트가 없습니다.</li>'; return; }
+      list.innerHTML = "";
+      notes.forEach((n, idx) => {
+        const li = document.createElement("li"); li.className = "note-item";
+        li.innerHTML = `<div><div><b>${n.text}</b></div><div style="font-size:11.5px;color:#94a3b8;">${n.date || ""}</div></div><button class="btn danger" onclick="deleteVocalNote(${idx})">삭제</button>`;
+        list.appendChild(li);
+      });
+    }
+
+    syncAllUi(); renderVocalNotes();
+  </script>
+</body>
+</html>
